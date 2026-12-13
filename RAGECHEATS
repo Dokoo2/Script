@@ -2606,7 +2606,7 @@ end)
 
 -- ===================== MUSIC TAB =====================
 local MUSIC_LIST = {
-    { name = "Clair de Lune",  id = "1838457617" },
+    { name = "Diamonds",  id = "1846575559" },
     { name = "Stadium Rave",   id = "1846368080" },
     { name = "Raining Tacos",  id = "142376088" },
     { name = "Relaxed Scene",  id = "1848354536" },
@@ -2615,6 +2615,7 @@ local MUSIC_LIST = {
     { name = "Bossa Me (a)",   id = "1837768517" },
     { name = "Glasshouses Remastered", id = "1838567435" },
     { name = "Fire Fight A",           id = "1845805363" },
+    { name = "Let it snow",           id = "1841239715" },
 }
 
 local currentMusicSound = nil
