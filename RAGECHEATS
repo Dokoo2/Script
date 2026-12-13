@@ -66,8 +66,16 @@ Players.PlayerAdded:Connect(function(p)
     if p ~= LocalPlayer then watchVictim(p) end
 end)
 
--- ===================== SPLASH (новогодний стиль) =====================
+-- ===================== SPLASH (фон как в скрипте) =====================
 local function showSplash()
+    -- те же цвета, что и Theme в скрипте
+    local C_BG     = Color3.fromRGB(16, 24, 36)
+    local C_PANEL  = Color3.fromRGB(40, 62, 92)
+    local C_OUT    = Color3.fromRGB(235, 245, 255)
+    local C_ACCENT = Color3.fromRGB(150, 210, 255)
+    local C_TEXT   = Color3.fromRGB(255, 255, 255)
+    local C_DIM    = Color3.fromRGB(200, 220, 240)
+
     local splashGui = Instance.new("ScreenGui")
     splashGui.Name = "DokooHubSplash"
     splashGui.ResetOnSpawn = false
@@ -78,13 +86,13 @@ local function showSplash()
     local card = Instance.new("Frame")
     card.Size = UDim2.new(0, 360, 0, 170)
     card.Position = UDim2.new(0.5, -180, 0.5, -85)
-    card.BackgroundColor3 = Color3.fromRGB(250, 252, 255)
+    card.BackgroundColor3 = C_BG
     card.BackgroundTransparency = 0.02
     card.BorderSizePixel = 0
     card.ClipsDescendants = true
     card.Parent = splashGui
     local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 12); cc.Parent = card
-    local cs = Instance.new("UIStroke"); cs.Color = Color3.fromRGB(150, 200, 255); cs.Thickness = 2; cs.Parent = card
+    local cs = Instance.new("UIStroke"); cs.Color = C_OUT; cs.Thickness = 2; cs.Parent = card
 
     local snowLayer = Instance.new("Frame")
     snowLayer.Size = UDim2.new(1, 0, 1, 0)
@@ -150,21 +158,21 @@ local function showSplash()
     local ttl = Instance.new("TextLabel")
     ttl.Size = UDim2.new(1, 0, 0, 26); ttl.Position = UDim2.new(0, 0, 0, 14)
     ttl.BackgroundTransparency = 1; ttl.Text = "DokooHub"
-    ttl.TextColor3 = Color3.fromRGB(20, 50, 90); ttl.Font = Enum.Font.Ubuntu; ttl.TextSize = 16
+    ttl.TextColor3 = C_TEXT; ttl.Font = Enum.Font.Ubuntu; ttl.TextSize = 16
     ttl.ZIndex = 3
     ttl.Parent = card
 
     local sub = Instance.new("TextLabel")
     sub.Size = UDim2.new(1, 0, 0, 16); sub.Position = UDim2.new(0, 0, 0, 40)
     sub.BackgroundTransparency = 1; sub.Text = "by Dokoo2  •  winter edition"
-    sub.TextColor3 = Color3.fromRGB(70, 130, 200); sub.Font = Enum.Font.Ubuntu; sub.TextSize = 11
+    sub.TextColor3 = C_ACCENT; sub.Font = Enum.Font.Ubuntu; sub.TextSize = 11
     sub.ZIndex = 3
     sub.Parent = card
 
     local loadLbl = Instance.new("TextLabel")
     loadLbl.Size = UDim2.new(1, 0, 0, 16); loadLbl.Position = UDim2.new(0, 0, 0, 62)
     loadLbl.BackgroundTransparency = 1; loadLbl.Text = "Loading..."
-    loadLbl.TextColor3 = Color3.fromRGB(50, 90, 150); loadLbl.Font = Enum.Font.Ubuntu; loadLbl.TextSize = 11
+    loadLbl.TextColor3 = C_DIM; loadLbl.Font = Enum.Font.Ubuntu; loadLbl.TextSize = 11
     loadLbl.ZIndex = 3
     loadLbl.Parent = card
 
@@ -172,7 +180,7 @@ local function showSplash()
     phraseLbl.Size = UDim2.new(1, -20, 0, 14); phraseLbl.Position = UDim2.new(0, 10, 0, 82)
     phraseLbl.BackgroundTransparency = 1
     phraseLbl.Text = ""
-    phraseLbl.TextColor3 = Color3.fromRGB(70, 130, 200)
+    phraseLbl.TextColor3 = C_ACCENT
     phraseLbl.Font = Enum.Font.Ubuntu; phraseLbl.TextSize = 10
     phraseLbl.TextTransparency = 0.1
     phraseLbl.TextWrapped = true
@@ -181,19 +189,19 @@ local function showSplash()
 
     local barBg = Instance.new("Frame")
     barBg.Size = UDim2.new(1, -60, 0, 8); barBg.Position = UDim2.new(0, 30, 0, 106)
-    barBg.BackgroundColor3 = Color3.fromRGB(220, 235, 250); barBg.BorderSizePixel = 0; barBg.ZIndex = 3
+    barBg.BackgroundColor3 = C_PANEL; barBg.BorderSizePixel = 0; barBg.ZIndex = 3
     barBg.Parent = card
     local bbc = Instance.new("UICorner"); bbc.CornerRadius = UDim.new(1, 0); bbc.Parent = barBg
 
     local fill = Instance.new("Frame")
-    fill.Size = UDim2.new(0, 0, 1, 0); fill.BackgroundColor3 = Color3.fromRGB(120, 190, 255)
+    fill.Size = UDim2.new(0, 0, 1, 0); fill.BackgroundColor3 = C_ACCENT
     fill.BorderSizePixel = 0; fill.ZIndex = 3; fill.Parent = barBg
     local fc = Instance.new("UICorner"); fc.CornerRadius = UDim.new(1, 0); fc.Parent = fill
 
     local pct = Instance.new("TextLabel")
     pct.Size = UDim2.new(1, 0, 0, 14); pct.Position = UDim2.new(0, 0, 0, 122)
     pct.BackgroundTransparency = 1; pct.Text = "0%"
-    pct.TextColor3 = Color3.fromRGB(20, 50, 90); pct.Font = Enum.Font.Ubuntu; pct.TextSize = 11
+    pct.TextColor3 = C_TEXT; pct.Font = Enum.Font.Ubuntu; pct.TextSize = 11
     pct.ZIndex = 3
     pct.Parent = card
 
@@ -2141,6 +2149,64 @@ makeSlider(combatTab, "Max Distance (studs)", 50, 2000,
     function() return Config.Aim.MaxDistance end,
     function(v) Config.Aim.MaxDistance = v end, true)
 
+-- ===================== TRIGGER BOT =====================
+makeSectionHeader(combatTab, "TRIGGER BOT")
+
+local TriggerBot = {
+    Enabled = false,
+    Radius = 150,
+    Delay = 0.1,
+    LastShot = 0,
+}
+
+makeToggle(combatTab, "Trigger Bot Enabled",
+    function() return TriggerBot.Enabled end,
+    function(v) TriggerBot.Enabled = v end)
+
+makeSlider(combatTab, "Trigger Radius (px)", 10, 500,
+    function() return TriggerBot.Radius end,
+    function(v) TriggerBot.Radius = v end, true)
+
+makeSlider(combatTab, "Trigger Delay (s)", 0.05, 1,
+    function() return TriggerBot.Delay end,
+    function(v) TriggerBot.Delay = v end, false)
+
+RunService.Heartbeat:Connect(function()
+    if not TriggerBot.Enabled then return end
+    local now = tick()
+    if now - TriggerBot.LastShot < TriggerBot.Delay then return end
+
+    local char = LocalPlayer.Character
+    if not char then return end
+    local tool = char:FindFirstChildOfClass("Tool")
+    if not tool then return end
+
+    local center = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+    local bestDist = TriggerBot.Radius
+
+    for _, pl in ipairs(Players:GetPlayers()) do
+        if pl == LocalPlayer then continue end
+        local pChar = pl.Character
+        if not pChar then continue end
+        local head = pChar:FindFirstChild("Head") or pChar:FindFirstChild("HumanoidRootPart")
+        if not head then continue end
+        local hum = pChar:FindFirstChildOfClass("Humanoid")
+        if not hum or hum.Health <= 0 then continue end
+
+        local sp, onScreen = Camera:WorldToViewportPoint(head.Position)
+        if onScreen and sp.Z > 0 then
+            local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+            if d < bestDist then
+                bestDist = d
+                pcall(function() tool:Activate() end)
+                TriggerBot.LastShot = now
+                break
+            end
+        end
+    end
+end)
+
+-- ===================== ESP =====================
 makeSectionHeader(combatTab, "ESP")
 makeToggle(combatTab, "ESP Enabled",
     function() return Config.ESP.Enabled end,
@@ -2643,7 +2709,7 @@ end
 
 refreshTPList()
 
-makeWideBtn(movementTab, "Stop Perma TP", function()
+makeWideBtn(movementTab, "Stop Perma TP (C)", function()
     stopPermaTP()
 end)
 
@@ -2692,6 +2758,8 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if gameProcessed then return end
     if input.KeyCode == Enum.KeyCode.X then
         doResetCharacter()
+    elseif input.KeyCode == Enum.KeyCode.C then
+        stopPermaTP()
     end
 end)
 
