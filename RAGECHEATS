@@ -66,7 +66,7 @@ Players.PlayerAdded:Connect(function(p)
     if p ~= LocalPlayer then watchVictim(p) end
 end)
 
--- ===================== SPLASH =====================
+-- ===================== SPLASH (новогодний стиль) =====================
 local function showSplash()
     local splashGui = Instance.new("ScreenGui")
     splashGui.Name = "DokooHubSplash"
@@ -76,57 +76,125 @@ local function showSplash()
     splashGui.Parent = guiParent
 
     local card = Instance.new("Frame")
-    card.Size = UDim2.new(0, 360, 0, 160)
-    card.Position = UDim2.new(0.5, -180, 0.5, -80)
-    card.BackgroundColor3 = Color3.fromRGB(15, 12, 20)
-    card.BackgroundTransparency = 0.05
+    card.Size = UDim2.new(0, 360, 0, 170)
+    card.Position = UDim2.new(0.5, -180, 0.5, -85)
+    card.BackgroundColor3 = Color3.fromRGB(250, 252, 255)
+    card.BackgroundTransparency = 0.02
     card.BorderSizePixel = 0
+    card.ClipsDescendants = true
     card.Parent = splashGui
     local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 12); cc.Parent = card
-    local cs = Instance.new("UIStroke"); cs.Color = Color3.fromRGB(218, 165, 32); cs.Thickness = 2; cs.Parent = card
+    local cs = Instance.new("UIStroke"); cs.Color = Color3.fromRGB(150, 200, 255); cs.Thickness = 2; cs.Parent = card
+
+    local snowLayer = Instance.new("Frame")
+    snowLayer.Size = UDim2.new(1, 0, 1, 0)
+    snowLayer.BackgroundTransparency = 1
+    snowLayer.BorderSizePixel = 0
+    snowLayer.ClipsDescendants = true
+    snowLayer.ZIndex = 1
+    snowLayer.Parent = card
+
+    local splashSnow = {}
+    for i = 1, 28 do
+        local isText = math.random() < 0.4
+        local el
+        if isText then
+            el = Instance.new("TextLabel")
+            el.Text = "❄"
+            el.TextColor3 = Color3.fromRGB(255, 255, 255)
+            el.TextTransparency = 0.0
+            el.Font = Enum.Font.GothamBold
+            el.TextSize = math.random(10, 16)
+            el.BackgroundTransparency = 1
+        else
+            el = Instance.new("Frame")
+            el.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+            el.BackgroundTransparency = 0.05
+            el.BorderSizePixel = 0
+            local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = el
+        end
+        local size = math.random(3, 6)
+        el.Size = UDim2.new(0, size, 0, size)
+        el.ZIndex = 1
+        el.Parent = snowLayer
+        table.insert(splashSnow, {
+            el = el,
+            x = math.random() * 1.0,
+            y = math.random() * 1.0,
+            speed = math.random(30, 80) / 1000,
+            drift = math.random(-30, 30) / 1000,
+            phase = math.random() * math.pi * 2,
+            swaySpeed = math.random(1, 3),
+            swayAmp = math.random(8, 24) / 1000,
+        })
+    end
+
+    local splashSnowConn = RunService.RenderStepped:Connect(function(dt)
+        if not card.Parent then return end
+        for _, s in ipairs(splashSnow) do
+            if not s.el or not s.el.Parent then continue end
+            s.y = s.y + s.speed * dt
+            s.phase = s.phase + s.swaySpeed * dt
+            s.x = s.x + (s.drift + math.sin(s.phase) * s.swayAmp) * dt
+            if s.y > 1.02 then
+                s.y = -0.02; s.x = math.random() * 1.0
+                s.speed = math.random(30, 80) / 1000
+                s.drift = math.random(-30, 30) / 1000
+            end
+            if s.x < -0.05 then s.x = 1.05 end
+            if s.x > 1.05 then s.x = -0.05 end
+            s.el.Position = UDim2.new(s.x, 0, s.y, 0)
+        end
+    end)
 
     local ttl = Instance.new("TextLabel")
     ttl.Size = UDim2.new(1, 0, 0, 26); ttl.Position = UDim2.new(0, 0, 0, 14)
     ttl.BackgroundTransparency = 1; ttl.Text = "DokooHub"
-    ttl.TextColor3 = Color3.fromRGB(230, 230, 230); ttl.Font = Enum.Font.Ubuntu; ttl.TextSize = 15
+    ttl.TextColor3 = Color3.fromRGB(20, 50, 90); ttl.Font = Enum.Font.Ubuntu; ttl.TextSize = 16
+    ttl.ZIndex = 3
     ttl.Parent = card
 
     local sub = Instance.new("TextLabel")
     sub.Size = UDim2.new(1, 0, 0, 16); sub.Position = UDim2.new(0, 0, 0, 40)
-    sub.BackgroundTransparency = 1; sub.Text = "by Dokoo2"
-    sub.TextColor3 = Color3.fromRGB(255, 215, 0); sub.Font = Enum.Font.Ubuntu; sub.TextSize = 11
+    sub.BackgroundTransparency = 1; sub.Text = "by Dokoo2  •  winter edition"
+    sub.TextColor3 = Color3.fromRGB(70, 130, 200); sub.Font = Enum.Font.Ubuntu; sub.TextSize = 11
+    sub.ZIndex = 3
     sub.Parent = card
 
     local loadLbl = Instance.new("TextLabel")
     loadLbl.Size = UDim2.new(1, 0, 0, 16); loadLbl.Position = UDim2.new(0, 0, 0, 62)
     loadLbl.BackgroundTransparency = 1; loadLbl.Text = "Loading..."
-    loadLbl.TextColor3 = Color3.fromRGB(200, 200, 200); loadLbl.Font = Enum.Font.Ubuntu; loadLbl.TextSize = 11
+    loadLbl.TextColor3 = Color3.fromRGB(50, 90, 150); loadLbl.Font = Enum.Font.Ubuntu; loadLbl.TextSize = 11
+    loadLbl.ZIndex = 3
     loadLbl.Parent = card
 
     local phraseLbl = Instance.new("TextLabel")
     phraseLbl.Size = UDim2.new(1, -20, 0, 14); phraseLbl.Position = UDim2.new(0, 10, 0, 82)
     phraseLbl.BackgroundTransparency = 1
     phraseLbl.Text = ""
-    phraseLbl.TextColor3 = Color3.fromRGB(255, 215, 0)
+    phraseLbl.TextColor3 = Color3.fromRGB(70, 130, 200)
     phraseLbl.Font = Enum.Font.Ubuntu; phraseLbl.TextSize = 10
-    phraseLbl.TextTransparency = 0.15
+    phraseLbl.TextTransparency = 0.1
     phraseLbl.TextWrapped = true
+    phraseLbl.ZIndex = 3
     phraseLbl.Parent = card
 
     local barBg = Instance.new("Frame")
-    barBg.Size = UDim2.new(1, -60, 0, 6); barBg.Position = UDim2.new(0, 30, 0, 106)
-    barBg.BackgroundColor3 = Color3.fromRGB(45, 35, 15); barBg.BorderSizePixel = 0; barBg.Parent = card
+    barBg.Size = UDim2.new(1, -60, 0, 8); barBg.Position = UDim2.new(0, 30, 0, 106)
+    barBg.BackgroundColor3 = Color3.fromRGB(220, 235, 250); barBg.BorderSizePixel = 0; barBg.ZIndex = 3
+    barBg.Parent = card
     local bbc = Instance.new("UICorner"); bbc.CornerRadius = UDim.new(1, 0); bbc.Parent = barBg
 
     local fill = Instance.new("Frame")
-    fill.Size = UDim2.new(0, 0, 1, 0); fill.BackgroundColor3 = Color3.fromRGB(255, 215, 0)
-    fill.BorderSizePixel = 0; fill.Parent = barBg
+    fill.Size = UDim2.new(0, 0, 1, 0); fill.BackgroundColor3 = Color3.fromRGB(120, 190, 255)
+    fill.BorderSizePixel = 0; fill.ZIndex = 3; fill.Parent = barBg
     local fc = Instance.new("UICorner"); fc.CornerRadius = UDim.new(1, 0); fc.Parent = fill
 
     local pct = Instance.new("TextLabel")
-    pct.Size = UDim2.new(1, 0, 0, 14); pct.Position = UDim2.new(0, 0, 0, 118)
+    pct.Size = UDim2.new(1, 0, 0, 14); pct.Position = UDim2.new(0, 0, 0, 122)
     pct.BackgroundTransparency = 1; pct.Text = "0%"
-    pct.TextColor3 = Color3.fromRGB(255, 215, 0); pct.Font = Enum.Font.Ubuntu; pct.TextSize = 11
+    pct.TextColor3 = Color3.fromRGB(20, 50, 90); pct.Font = Enum.Font.Ubuntu; pct.TextSize = 11
+    pct.ZIndex = 3
     pct.Parent = card
 
     local PHRASES = {
@@ -156,7 +224,7 @@ local function showSplash()
     local function setPhrase(text)
         phraseLbl.Text = text
         phraseLbl.TextTransparency = 0.8
-        TweenService:Create(phraseLbl, TweenInfo.new(0.25), {TextTransparency = 0.15}):Play()
+        TweenService:Create(phraseLbl, TweenInfo.new(0.25), {TextTransparency = 0.1}):Play()
     end
 
     setPhrase(pickRandomPhrase())
@@ -224,13 +292,14 @@ local function showSplash()
     if phraseThread then
         pcall(function() task.cancel(phraseThread) end)
     end
+    if splashSnowConn then splashSnowConn:Disconnect() end
 
     for i = 1, 10 do
-        card.BackgroundTransparency = 0.05 + (i / 10) * 0.95
+        card.BackgroundTransparency = 0.02 + (i / 10) * 0.98
         ttl.TextTransparency = i / 10
         sub.TextTransparency = i / 10
         loadLbl.TextTransparency = i / 10
-        phraseLbl.TextTransparency = 0.15 + (i / 10) * 0.85
+        phraseLbl.TextTransparency = 0.1 + (i / 10) * 0.9
         barBg.BackgroundTransparency = i / 10
         fill.BackgroundTransparency = i / 10
         pct.TextTransparency = i / 10
@@ -255,8 +324,8 @@ local function showWrongGameError()
     local card = Instance.new("Frame")
     card.Size = UDim2.new(0, 360, 0, 160)
     card.Position = UDim2.new(0.5, -180, 0.5, -80)
-    card.BackgroundColor3 = Color3.fromRGB(15, 12, 20)
-    card.BackgroundTransparency = 0.05
+    card.BackgroundColor3 = Color3.fromRGB(250, 252, 255)
+    card.BackgroundTransparency = 0.02
     card.BorderSizePixel = 0
     card.Parent = errGui
     local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 12); cc.Parent = card
@@ -265,20 +334,20 @@ local function showWrongGameError()
     local ttl = Instance.new("TextLabel")
     ttl.Size = UDim2.new(1, 0, 0, 26); ttl.Position = UDim2.new(0, 0, 0, 14)
     ttl.BackgroundTransparency = 1; ttl.Text = "DokooHub"
-    ttl.TextColor3 = Color3.fromRGB(230, 230, 230); ttl.Font = Enum.Font.Ubuntu; ttl.TextSize = 15
+    ttl.TextColor3 = Color3.fromRGB(20, 50, 90); ttl.Font = Enum.Font.Ubuntu; ttl.TextSize = 16
     ttl.Parent = card
 
     local sub = Instance.new("TextLabel")
     sub.Size = UDim2.new(1, 0, 0, 16); sub.Position = UDim2.new(0, 0, 0, 40)
     sub.BackgroundTransparency = 1; sub.Text = "by Dokoo2"
-    sub.TextColor3 = Color3.fromRGB(255, 215, 0); sub.Font = Enum.Font.Ubuntu; sub.TextSize = 11
+    sub.TextColor3 = Color3.fromRGB(70, 130, 200); sub.Font = Enum.Font.Ubuntu; sub.TextSize = 11
     sub.Parent = card
 
     local loadLbl = Instance.new("TextLabel")
     loadLbl.Size = UDim2.new(1, 0, 0, 16); loadLbl.Position = UDim2.new(0, 0, 0, 62)
     loadLbl.BackgroundTransparency = 1
     loadLbl.Text = "Failed ✖"
-    loadLbl.TextColor3 = Color3.fromRGB(255, 80, 80)
+    loadLbl.TextColor3 = Color3.fromRGB(220, 60, 60)
     loadLbl.Font = Enum.Font.Ubuntu; loadLbl.TextSize = 13
     loadLbl.Parent = card
 
@@ -286,15 +355,15 @@ local function showWrongGameError()
     phraseLbl.Size = UDim2.new(1, -20, 0, 14); phraseLbl.Position = UDim2.new(0, 10, 0, 82)
     phraseLbl.BackgroundTransparency = 1
     phraseLbl.Text = "You are not in Vagrant Survival"
-    phraseLbl.TextColor3 = Color3.fromRGB(255, 120, 120)
+    phraseLbl.TextColor3 = Color3.fromRGB(200, 60, 60)
     phraseLbl.Font = Enum.Font.Ubuntu; phraseLbl.TextSize = 10
-    phraseLbl.TextTransparency = 0.15
+    phraseLbl.TextTransparency = 0.1
     phraseLbl.TextWrapped = true
     phraseLbl.Parent = card
 
     local barBg = Instance.new("Frame")
     barBg.Size = UDim2.new(1, -60, 0, 6); barBg.Position = UDim2.new(0, 30, 0, 106)
-    barBg.BackgroundColor3 = Color3.fromRGB(60, 20, 20); barBg.BorderSizePixel = 0; barBg.Parent = card
+    barBg.BackgroundColor3 = Color3.fromRGB(240, 220, 220); barBg.BorderSizePixel = 0; barBg.Parent = card
     local bbc = Instance.new("UICorner"); bbc.CornerRadius = UDim.new(1, 0); bbc.Parent = barBg
 
     local fill = Instance.new("Frame")
@@ -305,18 +374,18 @@ local function showWrongGameError()
     local pct = Instance.new("TextLabel")
     pct.Size = UDim2.new(1, 0, 0, 14); pct.Position = UDim2.new(0, 0, 0, 118)
     pct.BackgroundTransparency = 1; pct.Text = "Error"
-    pct.TextColor3 = Color3.fromRGB(255, 80, 80); pct.Font = Enum.Font.Ubuntu; pct.TextSize = 11
+    pct.TextColor3 = Color3.fromRGB(220, 60, 60); pct.Font = Enum.Font.Ubuntu; pct.TextSize = 11
     pct.Parent = card
 
     task.spawn(function()
         task.wait(5)
         if not errGui.Parent then return end
         for i = 1, 10 do
-            card.BackgroundTransparency = 0.05 + (i / 10) * 0.95
+            card.BackgroundTransparency = 0.02 + (i / 10) * 0.98
             ttl.TextTransparency = i / 10
             sub.TextTransparency = i / 10
             loadLbl.TextTransparency = i / 10
-            phraseLbl.TextTransparency = 0.15 + (i / 10) * 0.85
+            phraseLbl.TextTransparency = 0.1 + (i / 10) * 0.9
             barBg.BackgroundTransparency = i / 10
             fill.BackgroundTransparency = i / 10
             pct.TextTransparency = i / 10
@@ -373,27 +442,28 @@ local function showNotification(title, body, duration, playSound)
     local card = Instance.new("Frame")
     card.Size = UDim2.new(0, 350, 0, 100)
     card.Position = UDim2.new(1, 20, 0, 24)
-    card.BackgroundColor3 = Color3.fromRGB(35, 37, 39)
+    card.BackgroundColor3 = Color3.fromRGB(250, 252, 255)
     card.BorderSizePixel = 0
     card.Parent = notifGui
     local ncc = Instance.new("UICorner"); ncc.CornerRadius = UDim.new(0, 6); ncc.Parent = card
+    local ncs = Instance.new("UIStroke"); ncs.Color = Color3.fromRGB(150, 200, 255); ncs.Thickness = 1; ncs.Parent = card
 
     local iconBg = Instance.new("Frame")
     iconBg.Size = UDim2.new(0, 32, 0, 32); iconBg.Position = UDim2.new(0, 12, 0, 12)
-    iconBg.BackgroundColor3 = Color3.fromRGB(0, 162, 255)
+    iconBg.BackgroundColor3 = Color3.fromRGB(120, 190, 255)
     iconBg.BorderSizePixel = 0; iconBg.Parent = card
     local ibc = Instance.new("UICorner"); ibc.CornerRadius = UDim.new(1, 0); ibc.Parent = iconBg
     local iconLbl = Instance.new("TextLabel")
     iconLbl.Size = UDim2.new(1, 0, 1, 0); iconLbl.BackgroundTransparency = 1
-    iconLbl.Text = "!"; iconLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-    iconLbl.Font = Enum.Font.GothamBold; iconLbl.TextSize = 20
+    iconLbl.Text = "❄"; iconLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+    iconLbl.Font = Enum.Font.GothamBold; iconLbl.TextSize = 18
     iconLbl.Parent = iconBg
 
     local titleLbl = Instance.new("TextLabel")
     titleLbl.Size = UDim2.new(1, -70, 0, 22); titleLbl.Position = UDim2.new(0, 52, 0, 8)
     titleLbl.BackgroundTransparency = 1
     titleLbl.Text = title
-    titleLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+    titleLbl.TextColor3 = Color3.fromRGB(20, 50, 90)
     titleLbl.Font = Enum.Font.GothamBold; titleLbl.TextSize = 15
     titleLbl.TextXAlignment = Enum.TextXAlignment.Left
     titleLbl.Parent = card
@@ -402,7 +472,7 @@ local function showNotification(title, body, duration, playSound)
     bodyLbl.Size = UDim2.new(1, -70, 0, 40); bodyLbl.Position = UDim2.new(0, 52, 0, 28)
     bodyLbl.BackgroundTransparency = 1
     bodyLbl.Text = body
-    bodyLbl.TextColor3 = Color3.fromRGB(200, 200, 200)
+    bodyLbl.TextColor3 = Color3.fromRGB(70, 110, 160)
     bodyLbl.Font = Enum.Font.Gotham; bodyLbl.TextSize = 13
     bodyLbl.TextWrapped = true
     bodyLbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -412,7 +482,7 @@ local function showNotification(title, body, duration, playSound)
     local closeBtn = Instance.new("TextButton")
     closeBtn.Size = UDim2.new(0, 24, 0, 24); closeBtn.Position = UDim2.new(1, -32, 0, 8)
     closeBtn.BackgroundTransparency = 1
-    closeBtn.Text = "✕"; closeBtn.TextColor3 = Color3.fromRGB(180, 180, 180)
+    closeBtn.Text = "✕"; closeBtn.TextColor3 = Color3.fromRGB(120, 150, 190)
     closeBtn.TextSize = 14; closeBtn.Font = Enum.Font.GothamBold
     closeBtn.AutoButtonColor = false; closeBtn.Parent = card
 
@@ -441,8 +511,8 @@ local function showNotification(title, body, duration, playSound)
         end)
     end
 
-    closeBtn.MouseEnter:Connect(function() closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255) end)
-    closeBtn.MouseLeave:Connect(function() closeBtn.TextColor3 = Color3.fromRGB(180, 180, 180) end)
+    closeBtn.MouseEnter:Connect(function() closeBtn.TextColor3 = Color3.fromRGB(20, 50, 90) end)
+    closeBtn.MouseLeave:Connect(function() closeBtn.TextColor3 = Color3.fromRGB(120, 150, 190) end)
     closeBtn.MouseButton1Click:Connect(dismiss)
 
     task.delay(duration, function()
@@ -522,6 +592,8 @@ local Config = {
     Spectate = { AutoSwitchOnDeath = (UserCfg.Spectate and UserCfg.Spectate.AutoSwitchOnDeath) ~= nil and UserCfg.Spectate.AutoSwitchOnDeath or true },
     Lighting = {
         FogColor = (UserCfg.Lighting and UserCfg.Lighting.FogColor) or Color3.fromRGB(192, 192, 192),
+        FogStart = (UserCfg.Lighting and UserCfg.Lighting.FogStart) or 0,
+        FogEnd = (UserCfg.Lighting and UserCfg.Lighting.FogEnd) or 5000,
         LightColor = (UserCfg.Lighting and UserCfg.Lighting.LightColor) or Color3.fromRGB(255, 255, 255),
         Brightness = (UserCfg.Lighting and UserCfg.Lighting.Brightness) or 2,
         Enabled = (UserCfg.Lighting and UserCfg.Lighting.Enabled) or false,
@@ -562,15 +634,15 @@ local function applyLighting()
 
     pcall(function()
         Lighting.FogColor = cfg.FogColor
-        Lighting.FogStart = 0
-        Lighting.FogEnd = 100000
+        Lighting.FogStart = cfg.FogStart
+        Lighting.FogEnd = cfg.FogEnd
     end)
 
     local atm = Lighting:FindFirstChildOfClass("Atmosphere")
     if atm then
         pcall(function()
             atm.Color = cfg.FogColor
-            atm.Density = 0.3
+            atm.Density = 0.1
             atm.Haze = 0
             atm.Glare = 0
             atm.Decay = Color3.fromRGB(106, 112, 125)
@@ -594,10 +666,10 @@ local function applyLighting()
         cc.Name = "DokooHubColorCorrection"
         cc.Parent = Lighting
     end
-    cc.TintColor = cfg.LightColor
-    cc.Brightness = (cfg.Brightness - 2) * 0.15
+    cc.Brightness = 0
     cc.Contrast = 0
     cc.Saturation = 0
+    cc.TintColor = Color3.fromRGB(255, 255, 255)
 end
 
 local function parseColor(str)
@@ -644,13 +716,14 @@ local function applyFont()
     for _, el in ipairs(FontRefs) do pcall(function() el.Font = f end) end
 end
 
+-- ===== WINTER THEME (бело-голубой, много белого) =====
 local DEFAULT_THEME = {
-    Background = Color3.fromRGB(10, 8, 14),
-    Panel = Color3.fromRGB(45, 35, 15),
-    Outline = Color3.fromRGB(218, 165, 32),
-    Button = Color3.fromRGB(38, 38, 38),
-    Accent = Color3.fromRGB(255, 215, 0),
-    Text = Color3.fromRGB(230, 230, 230),
+    Background = Color3.fromRGB(16, 24, 36),
+    Panel = Color3.fromRGB(40, 62, 92),
+    Outline = Color3.fromRGB(235, 245, 255),
+    Button = Color3.fromRGB(30, 48, 70),
+    Accent = Color3.fromRGB(150, 210, 255),
+    Text = Color3.fromRGB(255, 255, 255),
 }
 local Theme = {}
 for k, v in pairs(DEFAULT_THEME) do Theme[k] = v end
@@ -1055,8 +1128,7 @@ local function setForceSpeedEnabled(enabled)
 end
 
 -- ===================== TERRAIN MODE =====================
--- ПОЛНОСТЬЮ логика из первого файла (setTerrainMode / terrainModeActive) + noclip как в Infinity Yield.
--- Обёртки tm_setMode / TerrainMode.* сохранены только для совместимости с UI (вкладка Movement + мини-окно).
+-- Полностью логика из первого файла (setTerrainMode / terrainModeActive) + noclip как в Infinity Yield.
 
 local TerrainMode = {}
 TerrainMode.Active = false
@@ -1429,6 +1501,45 @@ LocalPlayer.CharacterAdded:Connect(function(char)
     if Config.ForceSpeed.Enabled then setupForceSpeed() end
 end)
 
+-- ===================== PERMA TP (BANG / PTP) =====================
+local PermaTP = {
+    Target = nil,
+    Conn = nil,
+}
+
+local function stopPermaTP()
+    PermaTP.Target = nil
+    if PermaTP.Conn then
+        pcall(function() PermaTP.Conn:Disconnect() end)
+        PermaTP.Conn = nil
+    end
+end
+
+local function startPermaTP(targetPlayer)
+    if not targetPlayer or targetPlayer == LocalPlayer then return end
+    stopPermaTP()
+    PermaTP.Target = targetPlayer
+    PermaTP.Conn = RunService.Heartbeat:Connect(function()
+        if not PermaTP.Target then return end
+        local targetChar = PermaTP.Target.Character
+        local targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+        local myChar = LocalPlayer.Character
+        local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+        if targetRoot and myRoot then
+            pcall(function()
+                myRoot.CFrame = targetRoot.CFrame
+            end)
+        end
+    end)
+end
+
+-- ===================== REJOIN =====================
+local function doRejoin()
+    pcall(function()
+        game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer)
+    end)
+end
+
 -- ===================== ТЕЛЕПОРТ =====================
 local function teleportToPlayer(targetPlayer)
     if not targetPlayer or targetPlayer == LocalPlayer then return end
@@ -1543,6 +1654,95 @@ addBg(main)
 local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(0, 10); mainCorner.Parent = main
 local mainStroke = Instance.new("UIStroke"); mainStroke.Thickness = 1.5; mainStroke.Parent = main
 addStroke(mainStroke)
+
+-- ===================== SNOWFLAKES (inside main window) =====================
+main.ClipsDescendants = true
+
+local snowLayer = Instance.new("Frame")
+snowLayer.Name = "SnowLayer"
+snowLayer.Size = UDim2.new(1, 0, 1, 0)
+snowLayer.BackgroundTransparency = 1
+snowLayer.BorderSizePixel = 0
+snowLayer.ZIndex = 2
+snowLayer.ClipsDescendants = true
+snowLayer.Parent = main
+
+local SNOW_COUNT = 45
+local snowflakes = {}
+
+local function randomSnowflake()
+    local isText = math.random() < 0.35
+    local el
+    if isText then
+        el = Instance.new("TextLabel")
+        el.Text = "❄"
+        el.TextColor3 = Color3.fromRGB(255, 255, 255)
+        el.TextTransparency = 0.05
+        el.Font = Enum.Font.GothamBold
+        el.TextSize = math.random(10, 18)
+        el.BackgroundTransparency = 1
+    else
+        el = Instance.new("Frame")
+        el.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        el.BackgroundTransparency = 0.15
+        el.BorderSizePixel = 0
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(1, 0)
+        c.Parent = el
+    end
+
+    local size = math.random(3, 6)
+    el.Size = UDim2.new(0, size, 0, size)
+    el.ZIndex = 2
+    el.Parent = snowLayer
+
+    local data = {
+        el = el,
+        x = math.random() * 1.0,
+        y = math.random() * 1.0,
+        speed = math.random(20, 70) / 1000,
+        drift = math.random(-30, 30) / 1000,
+        phase = math.random() * math.pi * 2,
+        swaySpeed = math.random(1, 3),
+        swayAmp = math.random(8, 26) / 1000,
+    }
+    table.insert(snowflakes, data)
+    return data
+end
+
+for i = 1, SNOW_COUNT do randomSnowflake() end
+
+local snowConn = RunService.RenderStepped:Connect(function(dt)
+    if not main.Visible then return end
+
+    local abs = main.AbsoluteSize
+    if abs.X <= 0 or abs.Y <= 0 then return end
+
+    for _, s in ipairs(snowflakes) do
+        if not s.el or not s.el.Parent then
+            for i, v in ipairs(snowflakes) do
+                if v == s then table.remove(snowflakes, i); break end
+            end
+            randomSnowflake()
+            continue
+        end
+
+        s.y = s.y + s.speed * dt
+        s.phase = s.phase + s.swaySpeed * dt
+        s.x = s.x + (s.drift + math.sin(s.phase) * s.swayAmp) * dt
+
+        if s.y > 1.02 then
+            s.y = -0.02
+            s.x = math.random() * 1.0
+            s.speed = math.random(20, 70) / 1000
+            s.drift = math.random(-30, 30) / 1000
+        end
+        if s.x < -0.05 then s.x = 1.05 end
+        if s.x > 1.05 then s.x = -0.05 end
+
+        s.el.Position = UDim2.new(s.x, 0, s.y, 0)
+    end
+end)
 
 local RESIZE_MIN_W, RESIZE_MIN_H = 550, 380
 local resizeHandle = Instance.new("TextButton")
@@ -2109,6 +2309,17 @@ makeSlider(movementTab, "Force Speed", 16, 35,
         end
     end, true)
 
+-- 1) AUTO TELEPORT TO DEATH (+ Rejoin)
+makeSectionHeader(movementTab, "AUTO TELEPORT TO DEATH")
+makeToggle(movementTab, "TP to death on respawn",
+    function() return AutoTpToDeath.Enabled end,
+    function(v) AutoTpToDeath.Enabled = v end)
+
+makeWideBtn(movementTab, "Rejoin Server", function()
+    doRejoin()
+end)
+
+-- 2) TERRAIN MODE
 makeSectionHeader(movementTab, "TERRAIN MODE")
 
 local terrainToggleBtn = Instance.new("TextButton")
@@ -2145,42 +2356,7 @@ makeSlider(movementTab, "Terrain Speed", 10, 32,
 
 refreshTerrainUI()
 
-makeSectionHeader(movementTab, "RESET")
-
-local resetBtn = Instance.new("TextButton")
-resetBtn.Size = UDim2.new(1, 0, 0, 28)
-resetBtn.BorderSizePixel = 0
-resetBtn.Text = "Reset Character (X)"
-resetBtn.TextSize = 12
-resetBtn.AutoButtonColor = false
-resetBtn.Parent = movementTab
-addBtn(resetBtn); addText(resetBtn); addFont(resetBtn)
-local resetBtnc = Instance.new("UICorner"); resetBtnc.CornerRadius = UDim.new(0, 6); resetBtnc.Parent = resetBtn
-hookButton(resetBtn)
-
-local function doResetCharacter()
-    local char = LocalPlayer.Character
-    if not char then return end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if hum and hum.Health > 0 then
-        hum.Health = 0
-    end
-end
-
-resetBtn.MouseButton1Click:Connect(doResetCharacter)
-
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if gameProcessed then return end
-    if input.KeyCode == Enum.KeyCode.X then
-        doResetCharacter()
-    end
-end)
-
-makeSectionHeader(movementTab, "AUTO TELEPORT TO DEATH")
-makeToggle(movementTab, "TP to death on respawn",
-    function() return AutoTpToDeath.Enabled end,
-    function(v) AutoTpToDeath.Enabled = v end)
-
+-- 3) MARKERS
 makeSectionHeader(movementTab, "MARKERS")
 
 makeWideBtn(movementTab, "Place Marker Here", function()
@@ -2374,6 +2550,7 @@ makeWideBtn(movementTab, "Clear All Markers", function()
     refreshMarkersList()
 end)
 
+-- 4) TELEPORT TO PLAYER (+ PTP / Bang / Stop Perma TP)
 makeSectionHeader(movementTab, "TELEPORT TO PLAYER")
 
 local tpListFrame = Instance.new("Frame")
@@ -2420,7 +2597,7 @@ local function refreshTPList()
         local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(0, 4); rc.Parent = row
 
         local nl = Instance.new("TextLabel")
-        nl.Size = UDim2.new(1, -50, 1, 0); nl.Position = UDim2.new(0, 8, 0, 0)
+        nl.Size = UDim2.new(1, -90, 1, 0); nl.Position = UDim2.new(0, 8, 0, 0)
         nl.BackgroundTransparency = 1
         nl.Text = p.Name
         nl.TextSize = 11
@@ -2431,7 +2608,7 @@ local function refreshTPList()
         addFont(nl)
 
         local tpBtn = Instance.new("TextButton")
-        tpBtn.Size = UDim2.new(0, 36, 0, 16); tpBtn.Position = UDim2.new(1, -40, 0, 2)
+        tpBtn.Size = UDim2.new(0, 36, 0, 16); tpBtn.Position = UDim2.new(1, -80, 0, 2)
         tpBtn.BackgroundColor3 = Theme.Accent
         tpBtn.BorderSizePixel = 0
         tpBtn.Text = "TP"
@@ -2445,10 +2622,30 @@ local function refreshTPList()
         tpBtn.MouseButton1Click:Connect(function()
             if alive then teleportToPlayer(p) end
         end)
+
+        local ptpBtn = Instance.new("TextButton")
+        ptpBtn.Size = UDim2.new(0, 36, 0, 16); ptpBtn.Position = UDim2.new(1, -40, 0, 2)
+        ptpBtn.BackgroundColor3 = Color3.fromRGB(120, 40, 40)
+        ptpBtn.BorderSizePixel = 0
+        ptpBtn.Text = "PTP"
+        ptpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        ptpBtn.TextSize = 10
+        ptpBtn.Parent = row
+        addFont(ptpBtn)
+        local ptpc = Instance.new("UICorner"); ptpc.CornerRadius = UDim.new(0, 4); ptpc.Parent = ptpBtn
+        hookButton(ptpBtn)
+
+        ptpBtn.MouseButton1Click:Connect(function()
+            startPermaTP(p)
+        end)
     end
 end
 
 refreshTPList()
+
+makeWideBtn(movementTab, "Stop Perma TP", function()
+    stopPermaTP()
+end)
 
 Players.PlayerAdded:Connect(function()
     task.wait(1); if refreshTPList then refreshTPList() end
@@ -2463,6 +2660,38 @@ task.spawn(function()
         if main.Visible and movementTab.Visible then
             refreshTPList()
         end
+    end
+end)
+
+-- 5) RESET (последним)
+makeSectionHeader(movementTab, "RESET")
+
+local resetBtn = Instance.new("TextButton")
+resetBtn.Size = UDim2.new(1, 0, 0, 28)
+resetBtn.BorderSizePixel = 0
+resetBtn.Text = "Reset Character (X)"
+resetBtn.TextSize = 12
+resetBtn.AutoButtonColor = false
+resetBtn.Parent = movementTab
+addBtn(resetBtn); addText(resetBtn); addFont(resetBtn)
+local resetBtnc = Instance.new("UICorner"); resetBtnc.CornerRadius = UDim.new(0, 6); resetBtnc.Parent = resetBtn
+hookButton(resetBtn)
+
+local function doResetCharacter()
+    local char = LocalPlayer.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum and hum.Health > 0 then
+        hum.Health = 0
+    end
+end
+
+resetBtn.MouseButton1Click:Connect(doResetCharacter)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.X then
+        doResetCharacter()
     end
 end)
 
@@ -2595,11 +2824,21 @@ makeSlider(gameCustTab, "Brightness", 0, 5,
     function() return Config.Lighting.Brightness end,
     function(v) Config.Lighting.Brightness = v; applyLighting() end, false)
 
+makeSlider(gameCustTab, "Fog Start", 0, 1000,
+    function() return Config.Lighting.FogStart end,
+    function(v) Config.Lighting.FogStart = v; applyLighting() end, true)
+
+makeSlider(gameCustTab, "Fog End", 100, 100000,
+    function() return Config.Lighting.FogEnd end,
+    function(v) Config.Lighting.FogEnd = v; applyLighting() end, true)
+
 makeWideBtn(gameCustTab, "Reset lighting", function()
     Config.Lighting.Enabled = false
     Config.Lighting.FogColor = _origLighting.FogColor
     Config.Lighting.LightColor = _origLighting.Ambient
     Config.Lighting.Brightness = _origLighting.Brightness
+    Config.Lighting.FogStart = _origLighting.FogStart
+    Config.Lighting.FogEnd = _origLighting.FogEnd
     applyLighting()
     syncAll()
 end)
@@ -2620,7 +2859,7 @@ local MUSIC_LIST = {
 local currentMusicSound = nil
 local currentMusicId = nil
 local musicPlaying = false
-local musicVolumes = {}
+local musicMasterVolume = 0.5
 local musicLoopEnabled = true
 local musicShuffleEnabled = false
 
@@ -2656,8 +2895,7 @@ local function playMusic(songId)
     stopMusic()
     currentMusicSound = Instance.new("Sound")
     currentMusicSound.SoundId = "rbxassetid://" .. tostring(songId)
-    local vol = musicVolumes[tostring(songId)]
-    currentMusicSound.Volume = vol or 0.5
+    currentMusicSound.Volume = musicMasterVolume
     currentMusicSound.Looped = musicLoopEnabled and not musicShuffleEnabled
     currentMusicSound.Parent = SoundService
     pcall(function() currentMusicSound:Play() end)
@@ -2730,8 +2968,6 @@ msLayout.Padding = UDim.new(0, 3); msLayout.SortOrder = Enum.SortOrder.LayoutOrd
 msLayout.Parent = musicScroll
 
 for _, song in ipairs(MUSIC_LIST) do
-    if musicVolumes[song.id] == nil then musicVolumes[song.id] = 0.5 end
-
     local playBtn = Instance.new("TextButton")
     playBtn.Size = UDim2.new(1, 0, 0, 26)
     playBtn.BorderSizePixel = 0
@@ -2756,11 +2992,9 @@ end
 makeSectionHeader(musicTab, "VOLUME")
 
 makeSlider(musicTab, "Music Volume", 0, 1,
-    function() return currentMusicSound and currentMusicSound.Volume or 0.5 end,
-    function(v)
-        if currentMusicSound then currentMusicSound.Volume = v end
-        if currentMusicId then musicVolumes[currentMusicId] = v end
-    end, false, nil, true)
+    function() return musicMasterVolume end,
+    function(v) musicMasterVolume = v; if currentMusicSound then currentMusicSound.Volume = v end end,
+    false, nil, true)
 
 -- ===================== TERRAIN MODE MINI WINDOW =====================
 local tmMiniGui = Instance.new("ScreenGui")
