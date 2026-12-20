@@ -1,0 +1,3153 @@
+local repo = "https://raw.githubusercontent.com/deividcomsono/Obsidian/main/"
+
+local Library = loadstring(game:HttpGet(repo .. "Library.lua"))()
+
+local ThemeManager = loadstring(game:HttpGet(repo .. "addons/ThemeManager.lua"))()
+
+local SaveManager = loadstring(game:HttpGet(repo .. "addons/SaveManager.lua"))()
+
+local Options = Library.Options
+
+local Toggles = Library.Toggles
+
+Library.ForceCheckbox = false
+
+Library.ShowToggleFrameInKeybinds = true
+
+local Players = game:GetService("Players")
+
+local RunService = game:GetService("RunService")
+
+local Workspace = game:GetService("Workspace")
+
+local LocalPlayer = Players.LocalPlayer
+
+local Teams = game:GetService("Teams")
+
+local UserInputService = game:GetService("UserInputService")
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local TweenService = game:GetService("TweenService")
+
+local Lighting = game:GetService("Lighting")
+
+if not newcclosure then getgenv().newcclosure = function(f) return f end end
+
+if not checkcaller then getgenv().checkcaller = function() return false end end
+
+if not hookmetamethod then getgenv().hookmetamethod = function() end end
+
+if not getnamecallmethod then getgenv().getnamecallmethod = function() return "" end end
+
+if not hookfunction then getgenv().hookfunction = function(f, hook) return f end end
+
+if not getgc then getgenv().getgc = function() return {} end end
+
+if not islclosure then getgenv().islclosure = function() return false end end
+
+if not debug then debug = { getinfo = function() return nil end } end
+
+local mathFloor = math.floor
+
+local mathClamp = math.clamp
+
+local mathAbs = math.abs
+
+local mathRad = math.rad
+
+local Vector2New = Vector2.new
+
+local Vector3New = Vector3.new
+
+local CFrameNew = CFrame.new
+
+local tick = tick
+
+local typeof = typeof
+
+local pairs = pairs
+
+local ipairs = ipairs
+
+local pcall = pcall
+
+local next = next
+
+local string_format = string.format
+
+local string_find = string.find
+
+local task_spawn = task.spawn
+
+local task_delay = task.delay
+
+local task_wait = task.wait
+
+local task_defer = task.defer
+
+local DrawingOK = pcall(function() local t = Drawing.new("Line"); t:Remove() end)
+
+local playerCache = {}
+
+local function onPAdd(p) if p ~= LocalPlayer then playerCache[p] = true end end
+
+local function onPRem(p) playerCache[p] = nil end
+
+for _, p in ipairs(Players:GetPlayers()) do onPAdd(p) end
+
+Players.PlayerAdded:Connect(onPAdd)
+
+Players.PlayerRemoving:Connect(onPRem)
+
+local cachedChar = LocalPlayer.Character
+
+local cachedHumanoid = cachedChar and cachedChar:FindFirstChildWhichIsA("Humanoid")
+
+local function updateCharCache(c)
+
+    cachedChar = c
+
+    cachedHumanoid = nil
+
+    if c then
+
+        local h = c:FindFirstChildWhichIsA("Humanoid")
+
+        if h then cachedHumanoid = h
+
+        else task_spawn(function()
+
+            local h2 = c:WaitForChild("Humanoid", 15)
+
+            if h2 and cachedChar == c then cachedHumanoid = h2 end
+
+        end) end
+
+    end
+
+end
+
+LocalPlayer.CharacterAdded:Connect(function(c) updateCharCache(c) end)
+
+LocalPlayer.CharacterRemoving:Connect(function() cachedChar = nil; cachedHumanoid = nil end)
+
+if cachedChar then updateCharCache(cachedChar) end
+
+-- ============================================
+
+-- УНИВЕРСАЛЬНЫЙ VISIBLE CHECK
+
+-- ============================================
+
+local ignoreFolders = {
+
+    "Viewmodel", "ViewModel", "Ignore", "Debris", "BulletTraces",
+
+    "Effects", "GunEffects", "Arms", "FPSArms", "Particles", "Bullets",
+
+    "Blood", "Sparks", "Smoke", "Fire", "Explosion", "MuzzleFlash",
+
+    "Shells", "Casings", "Impacts", "Decals", "Lighting"
+
+}
+
+local function IsVisible(targetPart)
+
+    if not targetPart or not targetPart.Parent then 
+
+        return false 
+
+    end
+
+    
+
+    local cam = workspace.CurrentCamera
+
+    if not cam then 
+
+        return false 
+
+    end
+
+    
+
+    local origin = cam.CFrame.Position
+
+    local direction = (targetPart.Position - origin)
+
+    local ray = Ray.new(origin, direction.Unit * direction.Magnitude)
+
+    
+
+    local ignoreList = {}
+
+    
+
+    local localChar = game:GetService("Players").LocalPlayer.Character
+
+    if localChar then
+
+        table.insert(ignoreList, localChar)
+
+    end
+
+    
+
+    table.insert(ignoreList, cam)
+
+    
+
+    for _, folderName in ipairs(ignoreFolders) do
+
+        local folder = workspace:FindFirstChild(folderName)
+
+        if folder then
+
+            table.insert(ignoreList, folder)
+
+        end
+
+    end
+
+    
+
+    table.insert(ignoreList, targetPart.Parent)
+
+    
+
+    local hit = workspace:FindPartOnRayWithIgnoreList(ray, ignoreList)
+
+    
+
+    if not hit then 
+
+        return true 
+
+    end
+
+    
+
+    if hit == targetPart then 
+
+        return true 
+
+    end
+
+    
+
+    if hit:IsDescendantOf(targetPart.Parent) then 
+
+        return true 
+
+    end
+
+    
+
+    return false
+
+end
+
+local function IsCharacterVisible(character)
+
+    if not character then return false end
+
+    
+
+    local partsToCheck = {
+
+        character:FindFirstChild("HumanoidRootPart"),
+
+        character:FindFirstChild("Head"),
+
+        character:FindFirstChild("UpperTorso"),
+
+        character:FindFirstChild("LowerTorso"),
+
+        character:FindFirstChild("Torso")
+
+    }
+
+    
+
+    for _, part in ipairs(partsToCheck) do
+
+        if part and IsVisible(part) then
+
+            return true
+
+        end
+
+    end
+
+    
+
+    return false
+
+end
+
+-- ========== ESP ==========
+
+local ESP = {}
+
+ESP.__index = ESP
+
+ESP.Options = {
+
+    Enabled = false,
+
+    Box = false,
+
+    Name = false,
+
+    Distance = false,
+
+    HealthBar = false,
+
+    Chams = false,
+
+    TeamColor = false,
+
+    BoxFill = false,
+
+    TargetHUD = false,
+
+}
+
+ESP.Colors = {
+
+    Box = Color3.fromRGB(255, 255, 255),
+
+    Name = Color3.fromRGB(255, 255, 255),
+
+    Distance = Color3.fromRGB(255, 255, 255),
+
+    ChamsVisible = Color3.fromRGB(0, 255, 0),
+
+    ChamsHidden = Color3.fromRGB(255, 0, 0),
+
+    BoxFill = Color3.fromRGB(255, 255, 255),
+
+}
+
+ESP.Settings = {
+
+    MaxDistance = 10000,
+
+    UpdateRate = 0.1,
+
+    BoxFillTransparency = 0.7,
+
+}
+
+local espCache = {}
+
+local isRunning = false
+
+local connection = nil
+
+local function getPlayerTeamColor(player)
+
+    if player.Team then
+
+        local teamColor = player.Team.TeamColor
+
+        if teamColor and teamColor.Color then
+
+            return teamColor.Color
+
+        end
+
+    end
+
+    return nil
+
+end
+
+local function mkEsp()
+
+    if not DrawingOK then return nil end
+
+    
+
+    local e = {}
+
+    
+
+    e.BoxFill = Drawing.new("Square")
+
+    e.BoxFill.Visible = false
+
+    e.BoxFill.Thickness = 0
+
+    e.BoxFill.Filled = true
+
+    e.BoxFill.Transparency = 0.7
+
+    e.BoxFill.Color = Color3.fromRGB(255, 255, 255)
+
+    
+
+    e.Box = Drawing.new("Square")
+
+    e.Box.Visible = false
+
+    e.Box.Thickness = 2
+
+    e.Box.Filled = false
+
+    e.Box.Transparency = 1
+
+    e.Box.Color = Color3.fromRGB(255, 255, 255)
+
+    
+
+    e.BoxOutline = Drawing.new("Square")
+
+    e.BoxOutline.Visible = false
+
+    e.BoxOutline.Thickness = 4
+
+    e.BoxOutline.Filled = false
+
+    e.BoxOutline.Color = Color3.new(0, 0, 0)
+
+    e.BoxOutline.Transparency = 1
+
+    
+
+    e.Name = Drawing.new("Text")
+
+    e.Name.Visible = false
+
+    e.Name.Center = true
+
+    e.Name.Outline = true
+
+    e.Name.Size = 13
+
+    e.Name.Font = 2
+
+    
+
+    e.Dist = Drawing.new("Text")
+
+    e.Dist.Visible = false
+
+    e.Dist.Center = true
+
+    e.Dist.Outline = true
+
+    e.Dist.Size = 13
+
+    e.Dist.Font = 2
+
+    
+
+    e.HpBg = Drawing.new("Square")
+
+    e.HpBg.Visible = false
+
+    e.HpBg.Filled = true
+
+    e.HpBg.Color = Color3.new(0, 0, 0)
+
+    e.HpBg.Transparency = 0.5
+
+    
+
+    e.Hp = Drawing.new("Square")
+
+    e.Hp.Visible = false
+
+    e.Hp.Filled = true
+
+    e.Hp.Transparency = 1
+
+    
+
+    e.Chams = nil
+
+    e.VisibleNow = false
+
+    e.LastVisCheck = 0
+
+    
+
+    return e
+
+end
+
+local function hideEsp(e)
+
+    if not e then return end
+
+    if e.BoxFill then e.BoxFill.Visible = false end
+
+    if e.Box then e.Box.Visible = false end
+
+    if e.BoxOutline then e.BoxOutline.Visible = false end
+
+    if e.Name then e.Name.Visible = false end
+
+    if e.Dist then e.Dist.Visible = false end
+
+    if e.HpBg then e.HpBg.Visible = false end
+
+    if e.Hp then e.Hp.Visible = false end
+
+    if e.Chams then
+
+        pcall(function() e.Chams:Destroy() end)
+
+        e.Chams = nil
+
+    end
+
+end
+
+local function rmEsp(plr)
+
+    local e = espCache[plr]
+
+    if not e then return end
+
+    
+
+    pcall(function()
+
+        if e.BoxFill then e.BoxFill:Remove() end
+
+        if e.Box then e.Box:Remove() end
+
+        if e.BoxOutline then e.BoxOutline:Remove() end
+
+        if e.Name then e.Name:Remove() end
+
+        if e.Dist then e.Dist:Remove() end
+
+        if e.HpBg then e.HpBg:Remove() end
+
+        if e.Hp then e.Hp:Remove() end
+
+        if e.Chams then e.Chams:Destroy() end
+
+    end)
+
+    
+
+    espCache[plr] = nil
+
+end
+
+local function updateESP()
+
+    if not ESP.Options.Enabled then
+
+        for _, e in pairs(espCache) do hideEsp(e) end
+
+        return
+
+    end
+
+    
+
+    if not DrawingOK then return end
+
+    
+
+    local cam = Workspace.CurrentCamera
+
+    if not cam then return end
+
+    
+
+    local camPos = cam.CFrame.Position
+
+    local myRoot = cachedChar and cachedChar:FindFirstChild("HumanoidRootPart")
+
+    local now = tick()
+
+    
+
+    for plr in next, playerCache do
+
+        local ch = plr.Character
+
+        if not ch then
+
+            if espCache[plr] then hideEsp(espCache[plr]) end
+
+            continue
+
+        end
+
+        
+
+        local hrp = ch:FindFirstChild("HumanoidRootPart")
+
+        local hum = ch:FindFirstChild("Humanoid")
+
+        
+
+        if not hrp or not hum or hum.Health <= 0 then
+
+            if espCache[plr] then hideEsp(espCache[plr]) end
+
+            continue
+
+        end
+
+        
+
+        local pos = hrp.Position
+
+        
+
+        if myRoot and (myRoot.Position - pos).Magnitude > ESP.Settings.MaxDistance then
+
+            if espCache[plr] then hideEsp(espCache[plr]) end
+
+            continue
+
+        end
+
+        
+
+        local topS = cam:WorldToViewportPoint(pos + Vector3New(0, 3, 0))
+
+        local botS = cam:WorldToViewportPoint(pos - Vector3New(0, 3, 0))
+
+        
+
+        if topS.Z < 0 and botS.Z < 0 then
+
+            if espCache[plr] then hideEsp(espCache[plr]) end
+
+            continue
+
+        end
+
+        
+
+        if not espCache[plr] then espCache[plr] = mkEsp() end
+
+        local e = espCache[plr]
+
+        if not e then continue end
+
+        
+
+        local h = mathAbs(botS.Y - topS.Y)
+
+        local w = h * 0.6
+
+        local cx = (topS.X + botS.X) * 0.5
+
+        local bx = cx - w * 0.5
+
+        local by = topS.Y
+
+        
+
+        if ESP.Options.Box then
+
+            e.BoxOutline.Visible = true
+
+            e.BoxOutline.Position = Vector2New(bx, by)
+
+            e.BoxOutline.Size = Vector2New(w, h)
+
+            
+
+            if ESP.Options.BoxFill then
+
+                e.BoxFill.Visible = true
+
+                e.BoxFill.Position = Vector2New(bx, by)
+
+                e.BoxFill.Size = Vector2New(w, h)
+
+                e.BoxFill.Transparency = ESP.Settings.BoxFillTransparency
+
+            else
+
+                e.BoxFill.Visible = false
+
+            end
+
+            
+
+            e.Box.Visible = true
+
+            e.Box.Position = Vector2New(bx, by)
+
+            e.Box.Size = Vector2New(w, h)
+
+            
+
+            if ESP.Options.TeamColor then
+
+                local teamColor = getPlayerTeamColor(plr)
+
+                if teamColor then
+
+                    e.Box.Color = teamColor
+
+                    e.BoxFill.Color = teamColor
+
+                else
+
+                    e.Box.Color = ESP.Colors.Box
+
+                    e.BoxFill.Color = ESP.Colors.BoxFill
+
+                end
+
+            else
+
+                e.Box.Color = ESP.Colors.Box
+
+                e.BoxFill.Color = ESP.Colors.BoxFill
+
+            end
+
+        else
+
+            e.Box.Visible = false
+
+            e.BoxOutline.Visible = false
+
+            e.BoxFill.Visible = false
+
+        end
+
+        
+
+        if ESP.Options.Name then
+
+            e.Name.Visible = true
+
+            e.Name.Position = Vector2New(cx, by - 16)
+
+            e.Name.Text = plr.DisplayName
+
+            e.Name.Color = ESP.Colors.Name
+
+            
+
+            if ESP.Options.TeamColor then
+
+                local teamColor = getPlayerTeamColor(plr)
+
+                if teamColor then
+
+                    e.Name.Color = teamColor
+
+                end
+
+            end
+
+        else
+
+            e.Name.Visible = false
+
+        end
+
+        
+
+        if ESP.Options.Distance and myRoot then
+
+            e.Dist.Visible = true
+
+            e.Dist.Position = Vector2New(cx, by + h + 2)
+
+            e.Dist.Text = mathFloor((myRoot.Position - pos).Magnitude) .. "m"
+
+            e.Dist.Color = ESP.Colors.Distance
+
+            
+
+            if ESP.Options.TeamColor then
+
+                local teamColor = getPlayerTeamColor(plr)
+
+                if teamColor then
+
+                    e.Dist.Color = teamColor
+
+                end
+
+            end
+
+        else
+
+            e.Dist.Visible = false
+
+        end
+
+        
+
+        if ESP.Options.HealthBar then
+
+            local barX = bx - 6
+
+            local barW = 3
+
+            local hp = mathClamp(hum.Health / hum.MaxHealth, 0, 1)
+
+            
+
+            e.HpBg.Visible = true
+
+            e.HpBg.Position = Vector2New(barX, by)
+
+            e.HpBg.Size = Vector2New(barW, h)
+
+            
+
+            e.Hp.Visible = true
+
+            e.Hp.Position = Vector2New(barX, by + h * (1 - hp))
+
+            e.Hp.Size = Vector2New(barW, h * hp)
+
+            e.Hp.Color = Color3.fromRGB(255 * (1 - hp), 255 * hp, 0)
+
+        else
+
+            e.HpBg.Visible = false
+
+            e.Hp.Visible = false
+
+        end
+
+        
+
+        if ESP.Options.Chams then
+
+            local isVis = false
+
+            if now - (e.LastVisCheck or 0) >= 0.1 then
+
+                e.LastVisCheck = now
+
+                isVis = IsCharacterVisible(ch)
+
+                e.VisibleNow = isVis
+
+            else
+
+                isVis = e.VisibleNow
+
+            end
+
+            
+
+            local col = isVis and ESP.Colors.ChamsVisible or ESP.Colors.ChamsHidden
+
+            
+
+            if ESP.Options.TeamColor then
+
+                local teamColor = getPlayerTeamColor(plr)
+
+                if teamColor then
+
+                    col = teamColor
+
+                end
+
+            end
+
+            
+
+            if not e.Chams or not e.Chams.Parent then
+
+                if e.Chams then pcall(function() e.Chams:Destroy() end) end
+
+                local hl = Instance.new("Highlight")
+
+                hl.FillTransparency = 0.5
+
+                hl.OutlineTransparency = 0.8
+
+                hl.FillColor = col
+
+                hl.Adornee = ch
+
+                hl.Parent = ch
+
+                e.Chams = hl
+
+            else
+
+                e.Chams.FillColor = col
+
+            end
+
+        else
+
+            if e.Chams then
+
+                pcall(function() e.Chams:Destroy() end)
+
+                e.Chams = nil
+
+            end
+
+        end
+
+    end
+
+end
+
+function ESP:Start()
+
+    if isRunning then return end
+
+    isRunning = true
+
+    connection = RunService.RenderStepped:Connect(updateESP)
+
+end
+
+function ESP:Stop()
+
+    isRunning = false
+
+    if connection then
+
+        connection:Disconnect()
+
+        connection = nil
+
+    end
+
+    
+
+    for plr in pairs(espCache) do
+
+        rmEsp(plr)
+
+    end
+
+    espCache = {}
+
+end
+
+function ESP:Refresh()
+
+    if isRunning then
+
+        self:Stop()
+
+        self:Start()
+
+    end
+
+end
+
+function ESP:Destroy()
+
+    self:Stop()
+
+    for plr in pairs(playerCache) do
+
+        playerCache[plr] = nil
+
+    end
+
+end
+
+-- ========== SILENT AIM ==========
+
+local SilentAim = {}
+
+SilentAim.__index = SilentAim
+
+SilentAim.Options = {
+
+    Enabled = false,
+
+    UseFOV = false,
+
+    WallCheck = false,
+
+    Priority = "Crosshair",
+
+    Snapline = false,
+
+    TargetHUD = false,
+
+    FOVMode = "Dynamic",
+
+}
+
+SilentAim.Settings = {
+
+    TargetPart = "HumanoidRootPart",
+
+    FOVRadius = 150,
+
+    FOVRadiusSq = 22500,
+
+    MaxDistance = 500,
+
+    MaxDistanceSq = 250000,
+
+    SnaplineThickness = 2,
+
+    FOVThickness = 2,
+
+}
+
+SilentAim.Colors = {
+
+    FOVColor = Color3.fromRGB(255, 255, 255),
+
+    FOVColorNoTarget = Color3.fromRGB(255, 0, 0),
+
+    FOVColorOnTarget = Color3.fromRGB(0, 255, 0),
+
+    SnaplineColor = Color3.fromRGB(255, 255, 255),
+
+}
+
+local CurrentAimTarget = nil
+
+local LibraryUnloaded = false
+
+local screenCenter = Vector2New(0, 0)
+
+local function getMousePosition()
+
+    local cam = Workspace.CurrentCamera
+
+    if cam then 
+
+        local vp = cam.ViewportSize
+
+        screenCenter = Vector2New(vp.X * 0.5, vp.Y * 0.5)
+
+    end
+
+    return screenCenter
+
+end
+
+local function getPositionOnScreen(pos)
+
+    local cam = Workspace.CurrentCamera
+
+    if not cam then return Vector2New(0, 0), false end
+
+    local p, v = cam:WorldToViewportPoint(pos)
+
+    return Vector2New(p.X, p.Y), v
+
+end
+
+local function distSq2D(a, b)
+
+    local dx, dy = a.X - b.X, a.Y - b.Y
+
+    return dx * dx + dy * dy
+
+end
+
+local function distSq3D(a, b)
+
+    local dx, dy, dz = a.X - b.X, a.Y - b.Y, a.Z - b.Z
+
+    return dx * dx + dy * dy + dz * dz
+
+end
+
+local function getClosestPlayer()
+
+    local cam = Workspace.CurrentCamera
+
+    if not cam then return nil end
+
+    
+
+    local myRoot = cachedChar and cachedChar:FindFirstChild("HumanoidRootPart")
+
+    local myPos = myRoot and myRoot.Position
+
+    local mousePos = getMousePosition()
+
+    local camPos = cam.CFrame.Position
+
+    local best, bestD = nil, nil
+
+    
+
+    for plr in next, playerCache do
+
+        local ch = plr.Character
+
+        if not ch then continue end
+
+        
+
+        local part = ch:FindFirstChild(SilentAim.Settings.TargetPart) or ch:FindFirstChild("HumanoidRootPart") or ch:FindFirstChild("Head")
+
+        if not part or not part.Parent then continue end
+
+        
+
+        local hum = ch:FindFirstChild("Humanoid")
+
+        if not hum or hum.Health <= 0 then continue end
+
+        
+
+        local pp = part.Position
+
+        
+
+        if myPos and distSq3D(myPos, pp) > SilentAim.Settings.MaxDistanceSq then continue end
+
+        
+
+        local sp, vis = getPositionOnScreen(pp)
+
+        if not vis then continue end
+
+        
+
+        local sd = distSq2D(mousePos, sp)
+
+        if SilentAim.Options.UseFOV and sd > SilentAim.Settings.FOVRadiusSq then continue end
+
+        if SilentAim.Options.WallCheck and not IsVisible(part) then continue end
+
+        
+
+        local cd = (SilentAim.Options.Priority == "Distance" and myPos) and distSq3D(myPos, pp) or sd
+
+        if not bestD or cd < bestD then
+
+            best = part
+
+            bestD = cd
+
+        end
+
+    end
+
+    
+
+    return best
+
+end
+
+-- ========== FOV CIRCLE (UI) ==========
+
+local fovScreenGui = Instance.new("ScreenGui")
+
+fovScreenGui.Name = "FOVCircleUI"
+
+fovScreenGui.Parent = game:GetService("CoreGui")
+
+fovScreenGui.ResetOnSpawn = false
+
+fovScreenGui.IgnoreGuiInset = true
+
+fovScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local fovCircle = Instance.new("Frame")
+
+fovCircle.Size = UDim2.new(0, SilentAim.Settings.FOVRadius * 2, 0, SilentAim.Settings.FOVRadius * 2)
+
+fovCircle.AnchorPoint = Vector2.new(0.5, 0.5)
+
+fovCircle.Position = UDim2.new(0.5, 0, 0.5, 0)
+
+fovCircle.BackgroundTransparency = 1
+
+fovCircle.BorderSizePixel = 0
+
+fovCircle.Visible = false
+
+fovCircle.Parent = fovScreenGui
+
+local fovCorner = Instance.new("UICorner")
+
+fovCorner.CornerRadius = UDim.new(1, 0)
+
+fovCorner.Parent = fovCircle
+
+local fovStroke = Instance.new("UIStroke")
+
+fovStroke.Thickness = SilentAim.Settings.FOVThickness
+
+fovStroke.Color = SilentAim.Colors.FOVColor
+
+fovStroke.Transparency = 0
+
+fovStroke.Parent = fovCircle
+
+-- ========== SNAPLINE ==========
+
+local snapline = nil
+
+if DrawingOK then
+
+    snapline = Drawing.new("Line")
+
+    snapline.Visible = false
+
+    snapline.Thickness = 2
+
+    snapline.Color = Color3.new(1, 1, 1)
+
+    snapline.ZIndex = 2
+
+    snapline.Transparency = 1
+
+end
+
+local function updateFOVCircle()
+
+    if not fovCircle then return end
+
+    
+
+    if SilentAim.Options.Enabled and SilentAim.Options.UseFOV then
+
+        fovCircle.Visible = true
+
+        
+
+        fovCircle.Size = UDim2.new(0, SilentAim.Settings.FOVRadius * 2, 0, SilentAim.Settings.FOVRadius * 2)
+
+        fovStroke.Thickness = SilentAim.Settings.FOVThickness
+
+        
+
+        if SilentAim.Options.FOVMode == "Dynamic" then
+
+            if CurrentAimTarget then
+
+                fovStroke.Color = SilentAim.Colors.FOVColorOnTarget
+
+            else
+
+                fovStroke.Color = SilentAim.Colors.FOVColorNoTarget
+
+            end
+
+        else
+
+            fovStroke.Color = SilentAim.Colors.FOVColor
+
+        end
+
+    else
+
+        fovCircle.Visible = false
+
+    end
+
+end
+
+local function setupRaycastHook()
+
+    if not hookmetamethod or not getnamecallmethod then return end
+
+    
+
+    local oldNamecall
+
+    oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+
+        local method = getnamecallmethod()
+
+        if method == "Raycast" and self == Workspace then
+
+            if checkcaller() then return oldNamecall(self, ...) end
+
+            
+
+            local args = {...}
+
+            local origin = args[1]
+
+            local direction = args[2]
+
+            local rayParams = args[3]
+
+            
+
+            if typeof(origin) == "Vector3" and typeof(direction) == "Vector3" then
+
+                local mag = direction.Magnitude
+
+                if mag > 50 then
+
+                    local target = CurrentAimTarget
+
+                    if SilentAim.Options.Enabled and target and target.Parent then
+
+                        local newDir = (target.Position - origin).Unit * mag
+
+                        return oldNamecall(self, origin, newDir, rayParams)
+
+                    end
+
+                end
+
+            end
+
+        end
+
+        return oldNamecall(self, ...)
+
+    end))
+
+end
+
+setupRaycastHook()
+
+-- ========== TARGET HUD ==========
+
+local HG = Instance.new("ScreenGui")
+
+HG.Name = "STHUD"
+
+HG.Parent = game.CoreGui
+
+HG.Enabled = false
+
+local MF = Instance.new("Frame")
+
+MF.Size = UDim2.new(0, 320, 0, 90)
+
+MF.AnchorPoint = Vector2.new(0.5, 0.5)
+
+MF.Position = UDim2.new(0.5, 0, 0.85, 0)
+
+MF.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+
+MF.BackgroundTransparency = 0.1
+
+MF.BorderSizePixel = 0
+
+MF.Parent = HG
+
+local AI = Instance.new("ImageLabel")
+
+AI.Size = UDim2.new(0, 60, 0, 60)
+
+AI.Position = UDim2.new(0, 15, 0, 15)
+
+AI.BackgroundTransparency = 1
+
+AI.Parent = MF
+
+local TC = Instance.new("Frame")
+
+TC.BackgroundTransparency = 1
+
+TC.Position = UDim2.new(0, 85, 0, 10)
+
+TC.Size = UDim2.new(1, -95, 0, 50)
+
+TC.Parent = MF
+
+local NL = Instance.new("TextLabel")
+
+NL.Size = UDim2.new(1, 0, 0, 25)
+
+NL.BackgroundTransparency = 1
+
+NL.Text = ""
+
+NL.Font = Enum.Font.GothamBold
+
+NL.TextSize = 20
+
+NL.TextColor3 = Color3.new(1, 1, 1)
+
+NL.TextXAlignment = Enum.TextXAlignment.Left
+
+NL.Parent = TC
+
+local DL = Instance.new("TextLabel")
+
+DL.Size = UDim2.new(1, 0, 0, 20)
+
+DL.Position = UDim2.new(0, 0, 0, 25)
+
+DL.BackgroundTransparency = 1
+
+DL.Text = ""
+
+DL.Font = Enum.Font.Gotham
+
+DL.TextSize = 16
+
+DL.TextColor3 = Color3.fromRGB(200, 200, 200)
+
+DL.TextXAlignment = Enum.TextXAlignment.Left
+
+DL.Parent = TC
+
+local HBG2 = Instance.new("Frame")
+
+HBG2.Size = UDim2.new(1, -30, 0, 12)
+
+HBG2.Position = UDim2.new(0, 15, 1, -20)
+
+HBG2.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+
+HBG2.BorderSizePixel = 0
+
+HBG2.Parent = MF
+
+local HBF2 = Instance.new("Frame")
+
+HBF2.Size = UDim2.new(1, 0, 1, 0)
+
+HBF2.BackgroundColor3 = Color3.new(1, 1, 1)
+
+HBF2.BorderSizePixel = 0
+
+HBF2.Parent = HBG2
+
+Instance.new("UIGradient", HBF2).Color = ColorSequence.new{
+
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 60, 150)),
+
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 230, 50))
+
+}
+
+local lastTH = 0
+
+local function updateTargetHUD(now)
+
+    if not SilentAim.Options.TargetHUD or not SilentAim.Options.Enabled then
+
+        HG.Enabled = false
+
+        return
+
+    end
+
+    
+
+    if now - lastTH < 0.15 then return end
+
+    lastTH = now
+
+    
+
+    local ch = CurrentAimTarget and CurrentAimTarget.Parent
+
+    if ch and ch:FindFirstChild("Humanoid") and ch:FindFirstChild("HumanoidRootPart") and ch.Humanoid.Health > 0 then
+
+        HG.Enabled = true
+
+        local pl = Players:GetPlayerFromCharacter(ch)
+
+        if pl then
+
+            NL.Text = pl.DisplayName
+
+            pcall(function()
+
+                AI.Image = Players:GetUserThumbnailAsync(pl.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+
+            end)
+
+        else
+
+            NL.Text = ch.Name
+
+            AI.Image = ""
+
+        end        
+
+        local mr = cachedChar and cachedChar:FindFirstChild("HumanoidRootPart")
+
+        if mr then
+
+            DL.Text = "Distance: " .. string_format("%.1f", (mr.Position - ch.HumanoidRootPart.Position).Magnitude) .. "m"
+
+        end
+
+        
+
+        TweenService:Create(HBF2, TweenInfo.new(0.15), {
+
+            Size = UDim2.new(mathClamp(ch.Humanoid.Health / ch.Humanoid.MaxHealth, 0, 1), 0, 1, 0)
+
+        }):Play()
+
+    else
+
+        HG.Enabled = false
+
+    end
+
+end
+
+-- ========== RAGE BOT ==========
+
+local RageBot = {}
+
+RageBot.__index = RageBot
+
+RageBot.Options = {
+
+    Enabled = false,
+
+    AutoFire = false,
+
+    VisibleCheck = false,
+
+    MaxDistance = 500,
+
+    MaxDistanceSq = 250000,
+
+}
+
+RageBot.Settings = {
+
+    TargetPart = "Head",
+
+}
+
+local RageBotTarget = nil
+
+local rageBotRunning = false
+
+local rageBotConnection = nil
+
+local autoFireConnection = nil
+
+local function getRageBotTarget()
+
+    local cam = Workspace.CurrentCamera
+
+    if not cam then return nil end
+
+    
+
+    local myRoot = cachedChar and cachedChar:FindFirstChild("HumanoidRootPart")
+
+    local myPos = myRoot and myRoot.Position
+
+    
+
+    local best = nil
+
+    local bestDist = RageBot.Options.MaxDistanceSq
+
+    
+
+    for plr in next, playerCache do
+
+        local ch = plr.Character
+
+        if not ch then continue end
+
+        
+
+        local part = ch:FindFirstChild(RageBot.Settings.TargetPart) or ch:FindFirstChild("HumanoidRootPart") or ch:FindFirstChild("Head")
+
+        if not part or not part.Parent then continue end
+
+        
+
+        local hum = ch:FindFirstChild("Humanoid")
+
+        if not hum or hum.Health <= 0 then continue end
+
+        
+
+        local pp = part.Position
+
+        
+
+        if myPos then
+
+            local dist = distSq3D(myPos, pp)
+
+            if dist > RageBot.Options.MaxDistanceSq then continue end
+
+            
+
+            if RageBot.Options.VisibleCheck and not IsVisible(part) then continue end
+
+            
+
+            if dist < bestDist then
+
+                best = part
+
+                bestDist = dist
+
+            end
+
+        end
+
+    end
+
+    
+
+    return best
+
+end
+
+local function getFireButton()
+
+    local success, result = pcall(function()
+
+        return game:GetService("Players").LocalPlayer.PlayerGui.TouchGui.TouchControlFrame.JumpButton._fireButton
+
+    end)
+
+    if success then
+
+        return result
+
+    end
+
+    return nil
+
+end
+
+local function pressFireButton()
+
+    local fireButton = getFireButton()
+
+    if fireButton then
+
+        pcall(function()
+
+            fireButton:Invoke()
+
+        end)
+
+    end
+
+end
+
+local function rageBotUpdate()
+
+    if not RageBot.Options.Enabled then
+
+        RageBotTarget = nil
+
+        return
+
+    end
+
+    
+
+    RageBotTarget = getRageBotTarget()
+
+    CurrentAimTarget = RageBotTarget
+
+    updateFOVCircle()
+
+end
+
+local function autoFireUpdate()
+
+    if RageBot.Options.Enabled and RageBot.Options.AutoFire and RageBotTarget then
+
+        pressFireButton()
+
+    end
+
+end
+
+function RageBot:Start()
+
+    if rageBotRunning then return end
+
+    rageBotRunning = true
+
+    
+
+    rageBotConnection = RunService.RenderStepped:Connect(rageBotUpdate)
+
+    
+
+    if RageBot.Options.AutoFire then
+
+        autoFireConnection = RunService.Heartbeat:Connect(autoFireUpdate)
+
+    end
+
+end
+
+function RageBot:Stop()
+
+    rageBotRunning = false
+
+    RageBotTarget = nil
+
+    CurrentAimTarget = nil
+
+    
+
+    if rageBotConnection then
+
+        rageBotConnection:Disconnect()
+
+        rageBotConnection = nil
+
+    end
+
+    
+
+    if autoFireConnection then
+
+        autoFireConnection:Disconnect()
+
+        autoFireConnection = nil
+
+    end
+
+    
+
+    updateFOVCircle()
+
+end
+
+function RageBot:Refresh()
+
+    if rageBotRunning then
+
+        self:Stop()
+
+        self:Start()
+
+    end
+
+end
+
+function RageBot:Destroy()
+
+    self:Stop()
+
+end
+
+function RageBot:ToggleAutoFire(enabled)
+
+    RageBot.Options.AutoFire = enabled
+
+    
+
+    if enabled and rageBotRunning then
+
+        if not autoFireConnection then
+
+            autoFireConnection = RunService.Heartbeat:Connect(autoFireUpdate)
+
+        end
+
+    else
+
+        if autoFireConnection then
+
+            autoFireConnection:Disconnect()
+
+            autoFireConnection = nil
+
+        end
+
+    end
+
+end
+
+setupRaycastHook = function()
+
+    if not hookmetamethod or not getnamecallmethod then return end
+
+    
+
+    local oldNamecall
+
+    oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+
+        local method = getnamecallmethod()
+
+        if method == "Raycast" and self == Workspace then
+
+            if checkcaller() then return oldNamecall(self, ...) end
+
+            
+
+            local args = {...}
+
+            local origin = args[1]
+
+            local direction = args[2]
+
+            local rayParams = args[3]
+
+            
+
+            if typeof(origin) == "Vector3" and typeof(direction) == "Vector3" then
+
+                local mag = direction.Magnitude
+
+                if mag > 50 then
+
+                    local target = CurrentAimTarget or RageBotTarget
+
+                    if (SilentAim.Options.Enabled or RageBot.Options.Enabled) and target and target.Parent then
+
+                        local newDir = (target.Position - origin).Unit * mag
+
+                        return oldNamecall(self, origin, newDir, rayParams)
+
+                    end
+
+                end
+
+            end
+
+        end
+
+        return oldNamecall(self, ...)
+
+    end))
+
+end
+
+setupRaycastHook()
+
+-- ========== UPDATE FUNCTIONS ==========
+
+local function updateSnapline()
+
+    if not snapline then return end
+
+    
+
+    if SilentAim.Options.Enabled and SilentAim.Options.Snapline and CurrentAimTarget then
+
+        local cam = Workspace.CurrentCamera
+
+        if not cam then
+
+            snapline.Visible = false
+
+            return
+
+        end
+
+        
+
+        local p, vis = cam:WorldToViewportPoint(CurrentAimTarget.Position)
+
+        if vis then
+
+            snapline.Visible = true
+
+            snapline.From = getMousePosition()
+
+            snapline.To = Vector2New(p.X, p.Y)
+
+            snapline.Color = SilentAim.Colors.SnaplineColor
+
+            snapline.Thickness = SilentAim.Settings.SnaplineThickness
+
+        else
+
+            snapline.Visible = false
+
+        end
+
+    else
+
+        snapline.Visible = false
+
+    end
+
+end
+
+local function silentAimUpdate()
+
+    if LibraryUnloaded then
+
+        if fovCircle then fovCircle.Visible = false end
+
+        if snapline then snapline.Visible = false end
+
+        return
+
+    end
+
+    
+
+    local cam = Workspace.CurrentCamera
+
+    if not cam then return end
+
+    
+
+    local now = tick()
+
+    
+
+    local target = SilentAim.Options.Enabled and getClosestPlayer() or nil
+
+    
+
+    if SilentAim.Options.Enabled then
+
+        CurrentAimTarget = target
+
+    elseif not RageBot.Options.Enabled then
+
+        CurrentAimTarget = nil
+
+    end
+
+    
+
+    updateFOVCircle()
+
+    updateSnapline()
+
+    
+
+    if SilentAim.Options.Enabled then
+
+        updateTargetHUD(now)
+
+    end
+
+end
+
+local silentAimRunning = false
+
+local silentAimConnection = nil
+
+function SilentAim:Start()
+
+    if silentAimRunning then return end
+
+    silentAimRunning = true
+
+    silentAimConnection = RunService.RenderStepped:Connect(silentAimUpdate)
+
+end
+
+function SilentAim:Stop()
+
+    silentAimRunning = false
+
+    if silentAimConnection then
+
+        silentAimConnection:Disconnect()
+
+        silentAimConnection = nil
+
+    end
+
+    
+
+    CurrentAimTarget = nil
+
+    updateFOVCircle()
+
+    if snapline then snapline.Visible = false end
+
+end
+
+function SilentAim:Refresh()
+
+    if silentAimRunning then
+
+        self:Stop()
+
+        self:Start()
+
+    end
+
+end
+
+function SilentAim:Destroy()
+
+    self:Stop()
+
+    if fovScreenGui then pcall(function() fovScreenGui:Destroy() end) end
+
+    if snapline then pcall(function() snapline:Remove() end) end
+
+end
+
+-- ========== GUN MODS ==========
+
+local GunMods = {}
+
+GunMods.__index = GunMods
+
+GunMods.Options = {
+
+    NoRecoil = false,
+
+    NoSpread = false,
+
+}
+
+GunMods.OriginalGunRecoil = nil
+
+GunMods.GunRecoilHooked = false
+
+GunMods.SpreadTables = {}
+
+GunMods.OriginalSpreadValues = {}
+
+local function findGunRecoil()
+
+    for a, b in getgc(true) do
+
+        if typeof(b) == "function" and islclosure(b) then
+
+            local c = debug.getinfo(b)
+
+            if c and c.name == "GunRecoil" then
+
+                return b
+
+            end
+
+        end
+
+    end
+
+    return nil
+
+end
+
+function GunMods:ApplyNoRecoil()
+
+    if self.Options.NoRecoil then
+
+        if not self.GunRecoilHooked then
+
+            local recoilFunc = findGunRecoil()
+
+            if recoilFunc then
+
+                self.OriginalGunRecoil = recoilFunc
+
+                hookfunction(recoilFunc, function() end)
+
+                self.GunRecoilHooked = true
+
+            end
+
+        end
+
+    end
+
+end
+
+function GunMods:RemoveNoRecoil()
+
+    if self.GunRecoilHooked and self.OriginalGunRecoil then
+
+        pcall(function()
+
+            hookfunction(self.OriginalGunRecoil, self.OriginalGunRecoil)
+
+        end)
+
+        self.GunRecoilHooked = false
+
+        self.OriginalGunRecoil = nil
+
+    end
+
+end
+
+function GunMods:ApplyNoSpread()
+
+    if self.Options.NoSpread then
+
+        for a, b in getgc(true) do
+
+            if type(b) == "table" then
+
+                pcall(function()
+
+                    setreadonly(b, false)
+
+                end)
+
+                
+
+                if not self.OriginalSpreadValues[b] then
+
+                    self.OriginalSpreadValues[b] = {}
+
+                    
+
+                    if rawget(b, "SpreadMagnitude") ~= nil then
+
+                        self.OriginalSpreadValues[b].SpreadMagnitude = rawget(b, "SpreadMagnitude")
+
+                        rawset(b, "SpreadMagnitude", 0)
+
+                    end
+
+                    if rawget(b, "SpreadRoll") ~= nil then
+
+                        self.OriginalSpreadValues[b].SpreadRoll = rawget(b, "SpreadRoll")
+
+                        rawset(b, "SpreadRoll", 0)
+
+                    end
+
+                    if rawget(b, "ProjectileSpread") ~= nil then
+
+                        self.OriginalSpreadValues[b].ProjectileSpread = rawget(b, "ProjectileSpread")
+
+                        rawset(b, "ProjectileSpread", 0)
+
+                    end
+
+                    
+
+                    local c = rawget(b, "NudgeX")
+
+                    if type(c) == "table" then
+
+                        pcall(function()
+
+                            setreadonly(c, false)
+
+                        end)
+
+                        self.OriginalSpreadValues[b].NudgeX = { Min = c.Min, Max = c.Max }
+
+                        rawset(c, "Min", 0)
+
+                        rawset(c, "Max", 0)
+
+                    end
+
+                    
+
+                    local d = rawget(b, "NudgeY")
+
+                    if type(d) == "table" then
+
+                        pcall(function()
+
+                            setreadonly(d, false)
+
+                        end)
+
+                        self.OriginalSpreadValues[b].NudgeY = { Min = d.Min, Max = d.Max }
+
+                        rawset(d, "Min", 0)
+
+                        rawset(d, "Max", 0)
+
+                    end
+
+                    
+
+                    if rawget(b, "OnesidedXNudge") ~= nil then
+
+                        self.OriginalSpreadValues[b].OnesidedXNudge = rawget(b, "OnesidedXNudge")
+
+                        rawset(b, "OnesidedXNudge", 0)
+
+                    end
+
+                    if rawget(b, "RecoverScale") ~= nil then
+
+                        self.OriginalSpreadValues[b].RecoverScale = rawget(b, "RecoverScale")
+
+                        rawset(b, "RecoverScale", 0)
+
+                    end
+
+                    
+
+                    if next(self.OriginalSpreadValues[b]) then
+
+                        self.SpreadTables[b] = true
+
+                    end
+
+                end
+
+            end
+
+        end
+
+    end
+
+end
+
+function GunMods:RemoveNoSpread()
+
+    for table, savedValues in pairs(self.OriginalSpreadValues) do
+
+        pcall(function()
+
+            setreadonly(table, false)
+
+            
+
+            if savedValues.SpreadMagnitude ~= nil then
+
+                rawset(table, "SpreadMagnitude", savedValues.SpreadMagnitude)
+
+            end
+
+            if savedValues.SpreadRoll ~= nil then
+
+                rawset(table, "SpreadRoll", savedValues.SpreadRoll)
+
+            end
+
+            if savedValues.ProjectileSpread ~= nil then
+
+                rawset(table, "ProjectileSpread", savedValues.ProjectileSpread)
+
+            end
+
+            
+
+            local c = rawget(table, "NudgeX")
+
+            if type(c) == "table" and savedValues.NudgeX then
+
+                pcall(function()
+
+                    setreadonly(c, false)
+
+                end)
+
+                rawset(c, "Min", savedValues.NudgeX.Min)
+
+                rawset(c, "Max", savedValues.NudgeX.Max)
+
+            end
+
+            
+
+            local d = rawget(table, "NudgeY")
+
+            if type(d) == "table" and savedValues.NudgeY then
+
+                pcall(function()
+
+                    setreadonly(d, false)
+
+                end)
+
+                rawset(d, "Min", savedValues.NudgeY.Min)
+
+                rawset(d, "Max", savedValues.NudgeY.Max)
+
+            end
+
+            
+
+            if savedValues.OnesidedXNudge ~= nil then
+
+                rawset(table, "OnesidedXNudge", savedValues.OnesidedXNudge)
+
+            end
+
+            if savedValues.RecoverScale ~= nil then
+
+                rawset(table, "RecoverScale", savedValues.RecoverScale)
+
+            end
+
+        end)
+
+    end
+
+    
+
+    self.OriginalSpreadValues = {}
+
+    self.SpreadTables = {}
+
+end
+
+function GunMods:ToggleNoRecoil(enabled)
+
+    self.Options.NoRecoil = enabled
+
+    if enabled then
+
+        self:ApplyNoRecoil()
+
+    else
+
+        self:RemoveNoRecoil()
+
+    end
+
+end
+
+function GunMods:ToggleNoSpread(enabled)
+
+    self.Options.NoSpread = enabled
+
+    if enabled then
+
+        self:ApplyNoSpread()
+
+    else
+
+        self:RemoveNoSpread()
+
+    end
+
+end
+
+-- Death TP: remember the death location and return after respawning.
+local deathTPEnabled = false
+local deathTPPosition = nil
+local deathTPCharacterConnection
+local deathTPDiedConnection
+local deathTPStopped = false
+
+local function deathTPHookCharacter(character, isRespawn)
+    if deathTPDiedConnection then
+        deathTPDiedConnection:Disconnect()
+        deathTPDiedConnection = nil
+    end
+
+    task.spawn(function()
+        local humanoid = character:WaitForChild("Humanoid", 15)
+        local root = character:WaitForChild("HumanoidRootPart", 15)
+        if deathTPStopped or LocalPlayer.Character ~= character or not humanoid or not root then return end
+
+        if isRespawn and deathTPEnabled and deathTPPosition then
+            local position = deathTPPosition
+            deathTPPosition = nil
+            character:PivotTo(CFrame.new(position + Vector3.new(0, 3, 0)))
+        end
+
+        deathTPDiedConnection = humanoid.Died:Connect(function()
+            if deathTPEnabled and root.Parent then
+                deathTPPosition = root.Position
+            end
+        end)
+    end)
+end
+
+deathTPCharacterConnection = LocalPlayer.CharacterAdded:Connect(function(character)
+    deathTPHookCharacter(character, true)
+end)
+if LocalPlayer.Character then deathTPHookCharacter(LocalPlayer.Character, false) end
+
+local function stopDeathTP()
+    deathTPStopped = true
+    deathTPEnabled = false
+    deathTPPosition = nil
+    if deathTPCharacterConnection then deathTPCharacterConnection:Disconnect() end
+    if deathTPDiedConnection then deathTPDiedConnection:Disconnect() end
+end
+
+-- ========== UI ==========
+
+local Window = Library:CreateWindow({
+
+    Title = "Potyzium Hack",
+
+    Footer = "Vagrant Survival 0.9",
+
+    NotifySide = "Right",
+
+    ShowCustomCursor = true,
+
+})
+
+local Tabs = {
+
+    Visual = Window:AddTab("Visual", "eye"),
+
+    Combat = Window:AddTab("Combat", "swords"),
+
+    ["UI Settings"] = Window:AddTab("UI Settings", "settings"),
+
+}
+
+local DeathTPGroup = Tabs.Visual:AddRightGroupbox("Teleport")
+DeathTPGroup:AddToggle("DeathTPEnabled", {
+    Text = "Teleport to death",
+    Tooltip = "Возвращаться на место смерти после возрождения",
+    Default = false,
+    Callback = function(value)
+        deathTPEnabled = value
+        if not value then deathTPPosition = nil end
+    end,
+})
+
+local VisualGroup = Tabs.Visual:AddLeftGroupbox("ESP", "eye")
+
+VisualGroup:AddToggle("ESPEnabled", {
+
+    Text = "Enable ESP",
+
+    Tooltip = "Включить/выключить ESP",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        ESP.Options.Enabled = Value
+
+        if Value then
+
+            ESP:Start()
+
+        else
+
+            ESP:Stop()
+
+        end
+
+    end,
+
+})
+
+VisualGroup:AddToggle("ESPBox", {
+
+    Text = "Box ESP",
+
+    Tooltip = "Показывать боксы",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        ESP.Options.Box = Value
+
+    end,
+
+})
+
+VisualGroup:AddToggle("ESPBoxFill", {
+
+    Text = "Box Fill",
+
+    Tooltip = "Заливка бокса",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        ESP.Options.BoxFill = Value
+
+    end,
+
+})
+
+VisualGroup:AddToggle("ESPTeamColor", {
+
+    Text = "Team Color",
+
+    Tooltip = "Заливать бокс цветом команды",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        ESP.Options.TeamColor = Value
+
+    end,
+
+})
+
+VisualGroup:AddSlider("ESPBoxFillTransparency", {
+
+    Text = "Fill Transparency",
+
+    Default = 0.7,
+
+    Min = 0,
+
+    Max = 1,
+
+    Rounding = 2,
+
+    Compact = false,
+
+    Callback = function(Value)
+
+        ESP.Settings.BoxFillTransparency = Value
+
+    end,
+
+})
+
+VisualGroup:AddToggle("ESPName", {
+
+    Text = "Name ESP",
+
+    Tooltip = "Показывать имена",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        ESP.Options.Name = Value
+
+    end,
+
+})
+
+VisualGroup:AddToggle("ESPDistance", {
+
+    Text = "Distance ESP",
+
+    Tooltip = "Показывать дистанцию",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        ESP.Options.Distance = Value
+
+    end,
+
+})
+
+VisualGroup:AddToggle("ESPHealthBar", {
+
+    Text = "Health Bar",
+
+    Tooltip = "Показывать полоску здоровья",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        ESP.Options.HealthBar = Value
+
+    end,
+
+})
+
+VisualGroup:AddToggle("ESPChams", {
+
+    Text = "Chams",
+
+    Tooltip = "Подсветка игроков через стены",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        ESP.Options.Chams = Value
+
+    end,
+
+})
+
+VisualGroup:AddSlider("ESPMaxDistance", {
+
+    Text = "Max Distance",
+
+    Default = 10000,
+
+    Min = 100,
+
+    Max = 10000,
+
+    Rounding = 0,
+
+    Compact = false,
+
+    Callback = function(Value)
+
+        ESP.Settings.MaxDistance = Value
+
+    end,
+
+})
+
+local CombatGroup = Tabs.Combat:AddLeftGroupbox("Silent Aim")
+
+CombatGroup:AddToggle("SilentAimEnabled", {
+
+    Text = "Enable Silent Aim",
+
+    Tooltip = "Включить/выключить Silent Aim",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        SilentAim.Options.Enabled = Value
+
+        if Value then
+
+            SilentAim:Start()
+
+        else
+
+            SilentAim:Stop()
+
+        end
+
+    end,
+
+})
+
+CombatGroup:AddToggle("SilentAimWallCheck", {
+
+    Text = "Wall Check",
+
+    Tooltip = "Не целиться через стены",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        SilentAim.Options.WallCheck = Value
+
+    end,
+
+})
+
+CombatGroup:AddDropdown("SilentAimTargetPart", {
+
+    Text = "Target Part",
+
+    Values = { "Head", "HumanoidRootPart" },
+
+    Default = "HumanoidRootPart",
+
+    Callback = function(Value)
+
+        SilentAim.Settings.TargetPart = Value
+
+    end,
+
+})
+
+CombatGroup:AddDropdown("SilentAimPriority", {
+
+    Text = "Priority",
+
+    Values = { "Crosshair", "Distance" },
+
+    Default = "Crosshair",
+
+    Callback = function(Value)
+
+        SilentAim.Options.Priority = Value
+
+    end,
+
+})
+
+local UseFOVToggle = CombatGroup:AddToggle("SilentAimUseFOV", {
+
+    Text = "Use FOV",
+
+    Tooltip = "Ограничить радиус действия",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        SilentAim.Options.UseFOV = Value
+
+        updateFOVCircle()
+
+    end,
+
+})
+
+UseFOVToggle:AddColorPicker("FOVColorNoTarget", {
+
+    Default = SilentAim.Colors.FOVColorNoTarget,
+
+    Title = "No Target Color",
+
+    Callback = function(Value)
+
+        SilentAim.Colors.FOVColorNoTarget = Value
+
+        updateFOVCircle()
+
+    end,
+
+})
+
+UseFOVToggle:AddColorPicker("FOVColorOnTarget", {
+
+    Default = SilentAim.Colors.FOVColorOnTarget,
+
+    Title = "On Target Color",
+
+    Callback = function(Value)
+
+        SilentAim.Colors.FOVColorOnTarget = Value
+
+        updateFOVCircle()
+
+    end,
+
+})
+
+UseFOVToggle:AddColorPicker("FOVColor", {
+
+    Default = SilentAim.Colors.FOVColor,
+
+    Title = "Static Color",
+
+    Callback = function(Value)
+
+        SilentAim.Colors.FOVColor = Value
+
+        updateFOVCircle()
+
+    end,
+
+})
+
+CombatGroup:AddDropdown("FOVMode", {
+
+    Text = "FOV Mode",
+
+    Values = { "Dynamic", "Static" },
+
+    Default = "Dynamic",
+
+    Callback = function(Value)
+
+        SilentAim.Options.FOVMode = Value
+
+        updateFOVCircle()
+
+    end,
+
+})
+
+CombatGroup:AddSlider("SilentAimFOVRadius", {
+
+    Text = "FOV Radius",
+
+    Default = 150,
+
+    Min = 50,
+
+    Max = 800,
+
+    Rounding = 0,
+
+    Compact = false,
+
+    Callback = function(Value)
+
+        SilentAim.Settings.FOVRadius = Value
+
+        SilentAim.Settings.FOVRadiusSq = Value * Value
+
+        updateFOVCircle()
+
+    end,
+
+})
+
+CombatGroup:AddSlider("SilentAimFOVThickness", {
+
+    Text = "FOV Thickness",
+
+    Default = 2,
+
+    Min = 1,
+
+    Max = 3,
+
+    Rounding = 1,
+
+    Compact = false,
+
+    Callback = function(Value)
+
+        SilentAim.Settings.FOVThickness = Value
+
+        updateFOVCircle()
+
+    end,
+
+})
+
+CombatGroup:AddSlider("SilentAimMaxDistance", {
+
+    Text = "Max Distance",
+
+    Default = 500,
+
+    Min = 50,
+
+    Max = 5000,
+
+    Rounding = 0,
+
+    Compact = false,
+
+    Callback = function(Value)
+
+        SilentAim.Settings.MaxDistance = Value
+
+        SilentAim.Settings.MaxDistanceSq = Value * Value
+
+    end,
+
+})
+
+local SnaplineToggle = CombatGroup:AddToggle("SilentAimSnapline", {
+
+    Text = "Snapline",
+
+    Tooltip = "Линия к цели",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        SilentAim.Options.Snapline = Value
+
+    end,
+
+})
+
+SnaplineToggle:AddColorPicker("SnaplineColor", {
+
+    Default = SilentAim.Colors.SnaplineColor,
+
+    Title = "Snapline Color",
+
+    Callback = function(Value)
+
+        SilentAim.Colors.SnaplineColor = Value
+
+    end,
+
+})
+
+CombatGroup:AddSlider("SnaplineThickness", {
+
+    Text = "Snapline Thickness",
+
+    Default = 2,
+
+    Min = 1,
+
+    Max = 2.5,
+
+    Rounding = 1,
+
+    Compact = false,
+
+    Callback = function(Value)
+
+        SilentAim.Settings.SnaplineThickness = Value
+
+    end,
+
+})
+
+CombatGroup:AddToggle("SilentAimTargetHUD", {
+
+    Text = "Target HUD",
+
+    Tooltip = "Показывать информацию о цели",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        SilentAim.Options.TargetHUD = Value
+
+    end,
+
+})
+
+local RageBotGroup = Tabs.Combat:AddRightGroupbox("Rage Bot")
+
+RageBotGroup:AddToggle("RageBotEnabled", {
+
+    Text = "Enable Rage Bot",
+
+    Tooltip = "Включить/выключить Rage Bot",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        RageBot.Options.Enabled = Value
+
+        if Value then
+
+            RageBot:Start()
+
+        else
+
+            RageBot:Stop()
+
+        end
+
+    end,
+
+})
+
+RageBotGroup:AddToggle("RageBotAutoFire", {
+
+    Text = "Auto Fire",
+
+    Tooltip = "Автоматически стрелять по цели",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        RageBot:ToggleAutoFire(Value)
+
+    end,
+
+})
+
+RageBotGroup:AddToggle("RageBotVisibleCheck", {
+
+    Text = "Visible Check",
+
+    Tooltip = "Атаковать только видимых игроков",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        RageBot.Options.VisibleCheck = Value
+
+    end,
+
+})
+
+RageBotGroup:AddDropdown("RageBotTargetPart", {
+
+    Text = "Target Part",
+
+    Values = { "Head", "HumanoidRootPart" },
+
+    Default = "Head",
+
+    Callback = function(Value)
+
+        RageBot.Settings.TargetPart = Value
+
+    end,
+
+})
+
+RageBotGroup:AddSlider("RageBotMaxDistance", {
+
+    Text = "Max Distance",
+
+    Default = 500,
+
+    Min = 50,
+
+    Max = 5000,
+
+    Rounding = 0,
+
+    Compact = false,
+
+    Callback = function(Value)
+
+        RageBot.Options.MaxDistance = Value
+
+        RageBot.Options.MaxDistanceSq = Value * Value
+
+    end,
+
+})
+
+local GunModsGroup = Tabs.Combat:AddRightGroupbox("Weapons Mod", "gun")
+
+GunModsGroup:AddToggle("NoRecoil", {
+
+    Text = "No Recoil",
+
+    Tooltip = "Отключить отдачу оружия",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        GunMods:ToggleNoRecoil(Value)
+
+    end,
+
+})
+
+GunModsGroup:AddToggle("NoSpread", {
+
+    Text = "No Spread",
+
+    Tooltip = "Отключить разброс оружия",
+
+    Default = false,
+
+    Callback = function(Value)
+
+        GunMods:ToggleNoSpread(Value)
+
+    end,
+
+})
+
+local MenuGroup = Tabs["UI Settings"]:AddLeftGroupbox("Menu", "wrench")
+
+MenuGroup:AddToggle("KeybindMenuOpen", {
+
+    Default = Library.KeybindFrame.Visible,
+
+    Text = "Open Keybind Menu",
+
+    Callback = function(value)
+
+        Library.KeybindFrame.Visible = value
+
+    end,
+
+})
+
+MenuGroup:AddToggle("ShowCustomCursor", {
+
+    Text = "Custom Cursor",
+
+    Default = true,
+
+    Callback = function(Value)
+
+        Library.ShowCustomCursor = Value
+
+    end,
+
+})
+
+MenuGroup:AddDropdown("NotificationSide", {
+
+    Values = { "Left", "Right" },
+
+    Default = "Right",
+
+    Text = "Notification Side",
+
+    Callback = function(Value)
+
+        Library:SetNotifySide(Value)
+
+    end,
+
+})
+
+MenuGroup:AddDropdown("DPIDropdown", {
+
+    Values = { "50%", "75%", "100%", "125%", "150%", "175%", "200%" },
+
+    Default = "75%",
+
+    Text = "DPI Scale",
+
+    Callback = function(Value)
+
+        Value = Value:gsub("%%", "")
+
+        local DPI = tonumber(Value)
+
+        Library:SetDPIScale(DPI)
+
+    end,
+
+})
+
+MenuGroup:AddDivider()
+
+MenuGroup:AddLabel("Menu bind")
+
+    :AddKeyPicker("MenuKeybind", { Default = "RightShift", NoUI = true, Text = "Menu keybind" })
+
+MenuGroup:AddButton("Unload", function()
+
+    LibraryUnloaded = true
+
+    GunMods:RemoveNoRecoil()
+
+    GunMods:RemoveNoSpread()
+
+    ESP:Destroy()
+
+    SilentAim:Destroy()
+
+    RageBot:Destroy()
+
+    pcall(function() HG:Destroy() end)
+
+    Library:Unload()
+
+end)
+
+Library.ToggleKeybind = Options.MenuKeybind
+
+ThemeManager:SetLibrary(Library)
+
+SaveManager:SetLibrary(Library)
+
+SaveManager:IgnoreThemeSettings()
+
+SaveManager:SetIgnoreIndexes({ "MenuKeybind" })
+
+ThemeManager:SetFolder("MyScriptHub")
+
+SaveManager:SetFolder("MyScriptHub/specific-game")
+
+SaveManager:BuildConfigSection(Tabs["UI Settings"])
+
+ThemeManager:ApplyToTab(Tabs["UI Settings"])
+
+Library:SetDPIScale(75)
+
+SaveManager:LoadAutoloadConfig()
+
+Library:OnUnload(function()
+
+    stopDeathTP()
+
+    LibraryUnloaded = true
+
+    GunMods:RemoveNoRecoil()
+
+    GunMods:RemoveNoSpread()
+
+    ESP:Destroy()
+
+    SilentAim:Destroy()
+
+    RageBot:Destroy()
+
+    pcall(function() HG:Destroy() end)
+
+end)
