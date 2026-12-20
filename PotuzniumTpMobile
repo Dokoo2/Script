@@ -286,679 +286,145 @@ local function IsCharacterVisible(character)
 
 end
 
--- ========== ESP ==========
-
-local ESP = {}
-
-ESP.__index = ESP
-
-ESP.Options = {
-
-    Enabled = false,
-
-    Box = false,
-
-    Name = false,
-
-    Distance = false,
-
-    HealthBar = false,
-
-    Chams = false,
-
-    TeamColor = false,
-
-    BoxFill = false,
-
-    TargetHUD = false,
-
+-- ========== ESP (rebuilt) ==========
+local ESP = {
+    Options = {Enabled = false, Box = false, BoxFill = false, Name = false,
+        Distance = false, HealthBar = false, Chams = false, TeamColor = false},
+    Settings = {MaxDistance = 10000, BoxFillTransparency = 0.7},
 }
+local espObjects = {}
+local espRenderConnection
+local espRemoveConnection
 
-ESP.Colors = {
-
-    Box = Color3.fromRGB(255, 255, 255),
-
-    Name = Color3.fromRGB(255, 255, 255),
-
-    Distance = Color3.fromRGB(255, 255, 255),
-
-    ChamsVisible = Color3.fromRGB(0, 255, 0),
-
-    ChamsHidden = Color3.fromRGB(255, 0, 0),
-
-    BoxFill = Color3.fromRGB(255, 255, 255),
-
-}
-
-ESP.Settings = {
-
-    MaxDistance = 10000,
-
-    UpdateRate = 0.1,
-
-    BoxFillTransparency = 0.7,
-
-}
-
-local espCache = {}
-
-local isRunning = false
-
-local connection = nil
-
-local function getPlayerTeamColor(player)
-
-    if player.Team then
-
-        local teamColor = player.Team.TeamColor
-
-        if teamColor and teamColor.Color then
-
-            return teamColor.Color
-
-        end
-
-    end
-
-    return nil
-
+local function espDrawing(kind, properties)
+    local object = Drawing.new(kind)
+    for key, value in pairs(properties) do object[key] = value end
+    object.Visible = false
+    return object
 end
 
-local function mkEsp()
-
-    if not DrawingOK then return nil end
-
-    
-
+local function espCreate()
     local e = {}
-
-    
-
-    e.BoxFill = Drawing.new("Square")
-
-    e.BoxFill.Visible = false
-
-    e.BoxFill.Thickness = 0
-
-    e.BoxFill.Filled = true
-
-    e.BoxFill.Transparency = 0.7
-
-    e.BoxFill.Color = Color3.fromRGB(255, 255, 255)
-
-    
-
-    e.Box = Drawing.new("Square")
-
-    e.Box.Visible = false
-
-    e.Box.Thickness = 2
-
-    e.Box.Filled = false
-
-    e.Box.Transparency = 1
-
-    e.Box.Color = Color3.fromRGB(255, 255, 255)
-
-    
-
-    e.BoxOutline = Drawing.new("Square")
-
-    e.BoxOutline.Visible = false
-
-    e.BoxOutline.Thickness = 4
-
-    e.BoxOutline.Filled = false
-
-    e.BoxOutline.Color = Color3.new(0, 0, 0)
-
-    e.BoxOutline.Transparency = 1
-
-    
-
-    e.Name = Drawing.new("Text")
-
-    e.Name.Visible = false
-
-    e.Name.Center = true
-
-    e.Name.Outline = true
-
-    e.Name.Size = 13
-
-    e.Name.Font = 2
-
-    
-
-    e.Dist = Drawing.new("Text")
-
-    e.Dist.Visible = false
-
-    e.Dist.Center = true
-
-    e.Dist.Outline = true
-
-    e.Dist.Size = 13
-
-    e.Dist.Font = 2
-
-    
-
-    e.HpBg = Drawing.new("Square")
-
-    e.HpBg.Visible = false
-
-    e.HpBg.Filled = true
-
-    e.HpBg.Color = Color3.new(0, 0, 0)
-
-    e.HpBg.Transparency = 0.5
-
-    
-
-    e.Hp = Drawing.new("Square")
-
-    e.Hp.Visible = false
-
-    e.Hp.Filled = true
-
-    e.Hp.Transparency = 1
-
-    
-
-    e.Chams = nil
-
-    e.VisibleNow = false
-
-    e.LastVisCheck = 0
-
-    
-
+    if DrawingOK then
+        e.Outline = espDrawing("Square", {Filled = false, Thickness = 3, Color = Color3.new(0, 0, 0), Transparency = 1})
+        e.Box = espDrawing("Square", {Filled = false, Thickness = 1, Transparency = 1})
+        e.Fill = espDrawing("Square", {Filled = true, Thickness = 1})
+        e.Name = espDrawing("Text", {Center = true, Outline = true, Size = 13, Font = 2, Transparency = 1})
+        e.Distance = espDrawing("Text", {Center = true, Outline = true, Size = 13, Font = 2, Transparency = 1})
+        e.HealthBack = espDrawing("Square", {Filled = true, Color = Color3.new(0, 0, 0), Transparency = 1})
+        e.Health = espDrawing("Square", {Filled = true, Transparency = 1})
+    end
     return e
-
 end
 
-local function hideEsp(e)
-
-    if not e then return end
-
-    if e.BoxFill then e.BoxFill.Visible = false end
-
-    if e.Box then e.Box.Visible = false end
-
-    if e.BoxOutline then e.BoxOutline.Visible = false end
-
-    if e.Name then e.Name.Visible = false end
-
-    if e.Dist then e.Dist.Visible = false end
-
-    if e.HpBg then e.HpBg.Visible = false end
-
-    if e.Hp then e.Hp.Visible = false end
-
-    if e.Chams then
-
-        pcall(function() e.Chams:Destroy() end)
-
-        e.Chams = nil
-
+local function espHide(e)
+    for key, object in pairs(e) do
+        if key ~= "Highlight" and key ~= "Character" then object.Visible = false end
     end
-
+    if e.Highlight then e.Highlight.Enabled = false end
 end
 
-local function rmEsp(plr)
-
-    local e = espCache[plr]
-
+local function espRemove(player)
+    local e = espObjects[player]
     if not e then return end
-
-    
-
-    pcall(function()
-
-        if e.BoxFill then e.BoxFill:Remove() end
-
-        if e.Box then e.Box:Remove() end
-
-        if e.BoxOutline then e.BoxOutline:Remove() end
-
-        if e.Name then e.Name:Remove() end
-
-        if e.Dist then e.Dist:Remove() end
-
-        if e.HpBg then e.HpBg:Remove() end
-
-        if e.Hp then e.Hp:Remove() end
-
-        if e.Chams then e.Chams:Destroy() end
-
-    end)
-
-    
-
-    espCache[plr] = nil
-
+    for key, object in pairs(e) do
+        if key == "Highlight" then object:Destroy()
+        elseif key ~= "Character" then pcall(function() object:Remove() end) end
+    end
+    espObjects[player] = nil
 end
 
-local function updateESP()
-
-    if not ESP.Options.Enabled then
-
-        for _, e in pairs(espCache) do hideEsp(e) end
-
+local function espUpdate()
+    local camera = Workspace.CurrentCamera
+    if not camera then
+        for _, e in pairs(espObjects) do espHide(e) end
         return
-
     end
-
-    
-
-    if not DrawingOK then return end
-
-    
-
-    local cam = Workspace.CurrentCamera
-
-    if not cam then return end
-
-    
-
-    local camPos = cam.CFrame.Position
-
-    local myRoot = cachedChar and cachedChar:FindFirstChild("HumanoidRootPart")
-
-    local now = tick()
-
-    
-
-    for plr in next, playerCache do
-
-        local ch = plr.Character
-
-        if not ch then
-
-            if espCache[plr] then hideEsp(espCache[plr]) end
-
+    local localRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    for player in pairs(playerCache) do
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local e = espObjects[player]
+        if not root or not humanoid or humanoid.Health <= 0 then
+            if e then espHide(e) end
             continue
-
         end
-
-        
-
-        local hrp = ch:FindFirstChild("HumanoidRootPart")
-
-        local hum = ch:FindFirstChild("Humanoid")
-
-        
-
-        if not hrp or not hum or hum.Health <= 0 then
-
-            if espCache[plr] then hideEsp(espCache[plr]) end
-
+        local distance = ((localRoot and localRoot.Position or camera.CFrame.Position) - root.Position).Magnitude
+        if distance > ESP.Settings.MaxDistance then
+            if e then espHide(e) end
             continue
-
         end
-
-        
-
-        local pos = hrp.Position
-
-        
-
-        if myRoot and (myRoot.Position - pos).Magnitude > ESP.Settings.MaxDistance then
-
-            if espCache[plr] then hideEsp(espCache[plr]) end
-
-            continue
-
+        if not e then e = espCreate(); espObjects[player] = e end
+        if e.Character ~= character then
+            if e.Highlight then e.Highlight:Destroy(); e.Highlight = nil end
+            e.Character = character
         end
-
-        
-
-        local topS = cam:WorldToViewportPoint(pos + Vector3New(0, 3, 0))
-
-        local botS = cam:WorldToViewportPoint(pos - Vector3New(0, 3, 0))
-
-        
-
-        if topS.Z < 0 and botS.Z < 0 then
-
-            if espCache[plr] then hideEsp(espCache[plr]) end
-
-            continue
-
-        end
-
-        
-
-        if not espCache[plr] then espCache[plr] = mkEsp() end
-
-        local e = espCache[plr]
-
-        if not e then continue end
-
-        
-
-        local h = mathAbs(botS.Y - topS.Y)
-
-        local w = h * 0.6
-
-        local cx = (topS.X + botS.X) * 0.5
-
-        local bx = cx - w * 0.5
-
-        local by = topS.Y
-
-        
-
-        if ESP.Options.Box then
-
-            e.BoxOutline.Visible = true
-
-            e.BoxOutline.Position = Vector2New(bx, by)
-
-            e.BoxOutline.Size = Vector2New(w, h)
-
-            
-
-            if ESP.Options.BoxFill then
-
-                e.BoxFill.Visible = true
-
-                e.BoxFill.Position = Vector2New(bx, by)
-
-                e.BoxFill.Size = Vector2New(w, h)
-
-                e.BoxFill.Transparency = ESP.Settings.BoxFillTransparency
-
-            else
-
-                e.BoxFill.Visible = false
-
-            end
-
-            
-
-            e.Box.Visible = true
-
-            e.Box.Position = Vector2New(bx, by)
-
-            e.Box.Size = Vector2New(w, h)
-
-            
-
-            if ESP.Options.TeamColor then
-
-                local teamColor = getPlayerTeamColor(plr)
-
-                if teamColor then
-
-                    e.Box.Color = teamColor
-
-                    e.BoxFill.Color = teamColor
-
-                else
-
-                    e.Box.Color = ESP.Colors.Box
-
-                    e.BoxFill.Color = ESP.Colors.BoxFill
-
-                end
-
-            else
-
-                e.Box.Color = ESP.Colors.Box
-
-                e.BoxFill.Color = ESP.Colors.BoxFill
-
-            end
-
-        else
-
-            e.Box.Visible = false
-
-            e.BoxOutline.Visible = false
-
-            e.BoxFill.Visible = false
-
-        end
-
-        
-
-        if ESP.Options.Name then
-
-            e.Name.Visible = true
-
-            e.Name.Position = Vector2New(cx, by - 16)
-
-            e.Name.Text = plr.DisplayName
-
-            e.Name.Color = ESP.Colors.Name
-
-            
-
-            if ESP.Options.TeamColor then
-
-                local teamColor = getPlayerTeamColor(plr)
-
-                if teamColor then
-
-                    e.Name.Color = teamColor
-
-                end
-
-            end
-
-        else
-
-            e.Name.Visible = false
-
-        end
-
-        
-
-        if ESP.Options.Distance and myRoot then
-
-            e.Dist.Visible = true
-
-            e.Dist.Position = Vector2New(cx, by + h + 2)
-
-            e.Dist.Text = mathFloor((myRoot.Position - pos).Magnitude) .. "m"
-
-            e.Dist.Color = ESP.Colors.Distance
-
-            
-
-            if ESP.Options.TeamColor then
-
-                local teamColor = getPlayerTeamColor(plr)
-
-                if teamColor then
-
-                    e.Dist.Color = teamColor
-
-                end
-
-            end
-
-        else
-
-            e.Dist.Visible = false
-
-        end
-
-        
-
-        if ESP.Options.HealthBar then
-
-            local barX = bx - 6
-
-            local barW = 3
-
-            local hp = mathClamp(hum.Health / hum.MaxHealth, 0, 1)
-
-            
-
-            e.HpBg.Visible = true
-
-            e.HpBg.Position = Vector2New(barX, by)
-
-            e.HpBg.Size = Vector2New(barW, h)
-
-            
-
-            e.Hp.Visible = true
-
-            e.Hp.Position = Vector2New(barX, by + h * (1 - hp))
-
-            e.Hp.Size = Vector2New(barW, h * hp)
-
-            e.Hp.Color = Color3.fromRGB(255 * (1 - hp), 255 * hp, 0)
-
-        else
-
-            e.HpBg.Visible = false
-
-            e.Hp.Visible = false
-
-        end
-
-        
-
+        local color = (ESP.Options.TeamColor and player.Team and player.Team.TeamColor.Color) or Color3.new(1, 1, 1)
         if ESP.Options.Chams then
-
-            local isVis = false
-
-            if now - (e.LastVisCheck or 0) >= 0.1 then
-
-                e.LastVisCheck = now
-
-                isVis = IsCharacterVisible(ch)
-
-                e.VisibleNow = isVis
-
-            else
-
-                isVis = e.VisibleNow
-
+            if not e.Highlight then
+                e.Highlight = Instance.new("Highlight")
+                e.Highlight.Name = "PlayerESPHighlight"
+                e.Highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                e.Highlight.FillTransparency = 0.5
+                e.Highlight.OutlineTransparency = 0
+                e.Highlight.Adornee = character
+                e.Highlight.Parent = character
             end
+            local visible = IsVisible(root)
+            e.Highlight.FillColor = ESP.Options.TeamColor and color or (visible and Color3.fromRGB(0,255,0) or Color3.fromRGB(255,0,0))
+            e.Highlight.OutlineColor = e.Highlight.FillColor
+            e.Highlight.Enabled = true
+        elseif e.Highlight then e.Highlight.Enabled = false end
 
-            
-
-            local col = isVis and ESP.Colors.ChamsVisible or ESP.Colors.ChamsHidden
-
-            
-
-            if ESP.Options.TeamColor then
-
-                local teamColor = getPlayerTeamColor(plr)
-
-                if teamColor then
-
-                    col = teamColor
-
-                end
-
+        if not DrawingOK then continue end
+        local head = character:FindFirstChild("Head")
+        local topWorld = head and (head.Position + Vector3.new(0, head.Size.Y * 0.5 + 0.3, 0)) or (root.Position + Vector3.new(0, 3, 0))
+        local bottomWorld = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y * 0.5, 0)
+        local center, onScreen = camera:WorldToViewportPoint(root.Position)
+        local top = camera:WorldToViewportPoint(topWorld)
+        local bottom = camera:WorldToViewportPoint(bottomWorld)
+        if not onScreen or center.Z <= 0 or top.Z <= 0 or bottom.Z <= 0 then
+            for key, object in pairs(e) do
+                if key ~= "Highlight" and key ~= "Character" then object.Visible = false end
             end
-
-            
-
-            if not e.Chams or not e.Chams.Parent then
-
-                if e.Chams then pcall(function() e.Chams:Destroy() end) end
-
-                local hl = Instance.new("Highlight")
-
-                hl.FillTransparency = 0.5
-
-                hl.OutlineTransparency = 0.8
-
-                hl.FillColor = col
-
-                hl.Adornee = ch
-
-                hl.Parent = ch
-
-                e.Chams = hl
-
-            else
-
-                e.Chams.FillColor = col
-
-            end
-
-        else
-
-            if e.Chams then
-
-                pcall(function() e.Chams:Destroy() end)
-
-                e.Chams = nil
-
-            end
-
+            continue
         end
-
+        local height = math.max(math.abs(bottom.Y - top.Y), 2)
+        local width = height * 0.6
+        local x, y = center.X - width / 2, math.min(top.Y, bottom.Y)
+        local pos, size = Vector2.new(x, y), Vector2.new(width, height)
+        e.Outline.Position, e.Outline.Size, e.Outline.Visible = pos, size, ESP.Options.Box
+        e.Box.Position, e.Box.Size, e.Box.Color, e.Box.Visible = pos, size, color, ESP.Options.Box
+        e.Fill.Position, e.Fill.Size, e.Fill.Color = pos, size, color
+        e.Fill.Transparency = 1 - math.clamp(ESP.Settings.BoxFillTransparency, 0, 1)
+        e.Fill.Visible = ESP.Options.BoxFill
+        e.Name.Position, e.Name.Text, e.Name.Color = Vector2.new(center.X, y - 16), player.Name, color
+        e.Name.Visible = ESP.Options.Name
+        e.Distance.Position, e.Distance.Text, e.Distance.Color = Vector2.new(center.X, y + height + 2), string.format("%d studs", math.floor(distance + 0.5)), color
+        e.Distance.Visible = ESP.Options.Distance
+        local hp = math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1)
+        e.HealthBack.Position, e.HealthBack.Size = Vector2.new(x - 6, y - 1), Vector2.new(4, height + 2)
+        e.HealthBack.Visible = ESP.Options.HealthBar
+        e.Health.Position, e.Health.Size = Vector2.new(x - 5, y + height * (1 - hp)), Vector2.new(2, height * hp)
+        e.Health.Color = Color3.fromRGB(math.floor(255 * (1 - hp)), math.floor(255 * hp), 0)
+        e.Health.Visible = ESP.Options.HealthBar and hp > 0
     end
-
 end
 
 function ESP:Start()
-
-    if isRunning then return end
-
-    isRunning = true
-
-    connection = RunService.RenderStepped:Connect(updateESP)
-
+    if espRenderConnection then return end
+    espRemoveConnection = Players.PlayerRemoving:Connect(espRemove)
+    espRenderConnection = RunService.RenderStepped:Connect(espUpdate)
 end
-
 function ESP:Stop()
-
-    isRunning = false
-
-    if connection then
-
-        connection:Disconnect()
-
-        connection = nil
-
-    end
-
-    
-
-    for plr in pairs(espCache) do
-
-        rmEsp(plr)
-
-    end
-
-    espCache = {}
-
+    if espRenderConnection then espRenderConnection:Disconnect(); espRenderConnection = nil end
+    if espRemoveConnection then espRemoveConnection:Disconnect(); espRemoveConnection = nil end
+    local players = {}
+    for player in pairs(espObjects) do table.insert(players, player) end
+    for _, player in ipairs(players) do espRemove(player) end
 end
-
-function ESP:Refresh()
-
-    if isRunning then
-
-        self:Stop()
-
-        self:Start()
-
-    end
-
-end
-
-function ESP:Destroy()
-
-    self:Stop()
-
-    for plr in pairs(playerCache) do
-
-        playerCache[plr] = nil
-
-    end
-
-end
+function ESP:Destroy() self.Options.Enabled = false; self:Stop() end
 
 -- ========== SILENT AIM ==========
 
@@ -2387,6 +1853,28 @@ local Tabs = {
 
 }
 
+-- TPWalk, like Infinite Yield: translate in the humanoid's movement direction.
+local tpWalkEnabled = false
+local tpWalkSpeed = 1
+local tpWalkConnection = RunService.Heartbeat:Connect(function(delta)
+    if not tpWalkEnabled then return end
+    local character = LocalPlayer.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if humanoid and root and humanoid.Health > 0 and humanoid.MoveDirection.Magnitude > 0 then
+        character:TranslateBy(humanoid.MoveDirection * math.clamp(tpWalkSpeed, 0, 1.8) * delta * 10)
+    end
+end)
+local MovementGroup = Tabs.Visual:AddRightGroupbox("Movement")
+MovementGroup:AddToggle("TPWalkEnabled", {
+    Text = "TPWalk", Default = false,
+    Callback = function(value) tpWalkEnabled = value end,
+})
+MovementGroup:AddSlider("TPWalkSpeed", {
+    Text = "TPWalk Speed", Default = 1, Min = 0, Max = 1.8, Rounding = 1,
+    Callback = function(value) tpWalkSpeed = math.clamp(value, 0, 1.8) end,
+})
+
 local DeathTPGroup = Tabs.Visual:AddRightGroupbox("Teleport")
 DeathTPGroup:AddToggle("DeathTPEnabled", {
     Text = "Teleport to death",
@@ -3135,6 +2623,8 @@ SaveManager:LoadAutoloadConfig()
 Library:OnUnload(function()
 
     stopDeathTP()
+    tpWalkEnabled = false
+    if tpWalkConnection then tpWalkConnection:Disconnect(); tpWalkConnection = nil end
 
     LibraryUnloaded = true
 
