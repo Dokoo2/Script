@@ -1,17 +1,8 @@
-if _G.dokoo_hub_loaded then
-    pcall(function()
-        game:GetService("StarterGui"):SetCore("SendNotification", {
-            Title = "DokooHub",
-            Text = "Script already loaded — reloading...",
-            Duration = 3,
-        })
-    end)
-end
 _G.dokoo_hub_loaded = true
 
 pcall(function()
     local pg = (type(gethui) == "function" and select(2, pcall(gethui))) or game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
-    for _, name in ipairs({"DokooHubMenu", "DokooHubCursor", "DokooHubChangelog", "DokooHubSplash", "DokooHubWrongGame", "DokooHubNotif", "DokooHubHelpOverlay", "DokooMarkerRename", "DokooHubTerrainMini"}) do
+    for _, name in ipairs({"DokooHubMenu", "DokooHubCursor", "DokooHubChangelog", "DokooHubSnow", "DokooHubESPText", "DokooHubWrongGame", "DokooHubNotif", "DokooHubHelpOverlay", "DokooMarkerRename", "DokooHubUndergroundMini"}) do
         local old = pg:FindFirstChild(name)
         if old then old:Destroy() end
     end
@@ -28,6 +19,15 @@ local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 local Mouse = LocalPlayer:GetMouse()
 
+-- ===================== НАСТРОЙКИ СКРИПТА =====================
+-- Мини-окно Underground Walk (кнопка "U") управляется функциями:
+--     uw_hideMiniWindow()       -- ПОЛНОСТЬЮ убрать мини-окно и кнопку "U"
+--     uw_showMiniWindow()       -- вернуть мини-окно и кнопку "U"
+--     uw_setMiniEnabled(true)   -- то же, что show
+--     uw_setMiniEnabled(false)  -- то же, что hide
+-- Текущее состояние: uw_isMiniEnabled()
+local UW_MINI_DEFAULT = true   -- состояние мини-окна при загрузке скрипта
+
 local guiParent
 if type(gethui) == "function" then
     local ok, hui = pcall(gethui)
@@ -36,7 +36,22 @@ else
     guiParent = LocalPlayer:WaitForChild("PlayerGui")
 end
 
-local function playClick() end
+-- ===================== ЗВУК ИНТЕРАКЦИИ =====================
+-- Играется при нажатии на кнопки / тумблеры меню (ползунки — без звука).
+local UI_SOUND_ID = "rbxassetid://7593297942"
+local UI_SOUND_VOLUME = 0.35
+
+local function playClick()
+    if not UI_SOUND_ID or UI_SOUND_ID == "" then return end
+    local s = Instance.new("Sound")
+    s.Name = "DokooHubUIClick"
+    s.SoundId = UI_SOUND_ID
+    s.Volume = UI_SOUND_VOLUME
+    s.Parent = SoundService
+    pcall(function() s:Play() end)
+    task.delay(3, function() pcall(function() s:Destroy() end) end)
+end
+
 local function playKill() end
 local function hookButton(btn)
     if not btn or not btn:IsA("TextButton") then return end
@@ -66,258 +81,8 @@ Players.PlayerAdded:Connect(function(p)
     if p ~= LocalPlayer then watchVictim(p) end
 end)
 
--- ===================== SPLASH (фон как в скрипте) =====================
-local function showSplash()
-    -- те же цвета, что и Theme в скрипте
-    local C_BG     = Color3.fromRGB(16, 24, 36)
-    local C_PANEL  = Color3.fromRGB(40, 62, 92)
-    local C_OUT    = Color3.fromRGB(235, 245, 255)
-    local C_ACCENT = Color3.fromRGB(150, 210, 255)
-    local C_TEXT   = Color3.fromRGB(255, 255, 255)
-    local C_DIM    = Color3.fromRGB(200, 220, 240)
-
-    local splashGui = Instance.new("ScreenGui")
-    splashGui.Name = "DokooHubSplash"
-    splashGui.ResetOnSpawn = false
-    splashGui.IgnoreGuiInset = true
-    splashGui.DisplayOrder = 9999
-    splashGui.Parent = guiParent
-
-    local card = Instance.new("Frame")
-    card.Size = UDim2.new(0, 360, 0, 170)
-    card.Position = UDim2.new(0.5, -180, 0.5, -85)
-    card.BackgroundColor3 = C_BG
-    card.BackgroundTransparency = 0.02
-    card.BorderSizePixel = 0
-    card.ClipsDescendants = true
-    card.Parent = splashGui
-    local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 12); cc.Parent = card
-    local cs = Instance.new("UIStroke"); cs.Color = C_OUT; cs.Thickness = 2; cs.Parent = card
-
-    local snowLayer = Instance.new("Frame")
-    snowLayer.Size = UDim2.new(1, 0, 1, 0)
-    snowLayer.BackgroundTransparency = 1
-    snowLayer.BorderSizePixel = 0
-    snowLayer.ClipsDescendants = true
-    snowLayer.ZIndex = 1
-    snowLayer.Parent = card
-
-    local splashSnow = {}
-    for i = 1, 28 do
-        local isText = math.random() < 0.4
-        local el
-        if isText then
-            el = Instance.new("TextLabel")
-            el.Text = "❄"
-            el.TextColor3 = Color3.fromRGB(255, 255, 255)
-            el.TextTransparency = 0.0
-            el.Font = Enum.Font.GothamBold
-            el.TextSize = math.random(10, 16)
-            el.BackgroundTransparency = 1
-        else
-            el = Instance.new("Frame")
-            el.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-            el.BackgroundTransparency = 0.05
-            el.BorderSizePixel = 0
-            local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = el
-        end
-        local size = math.random(3, 6)
-        el.Size = UDim2.new(0, size, 0, size)
-        el.ZIndex = 1
-        el.Parent = snowLayer
-        table.insert(splashSnow, {
-            el = el,
-            x = math.random() * 1.0,
-            y = math.random() * 1.0,
-            speed = math.random(30, 80) / 1000,
-            drift = math.random(-30, 30) / 1000,
-            phase = math.random() * math.pi * 2,
-            swaySpeed = math.random(1, 3),
-            swayAmp = math.random(8, 24) / 1000,
-        })
-    end
-
-    local splashSnowConn = RunService.RenderStepped:Connect(function(dt)
-        if not card.Parent then return end
-        for _, s in ipairs(splashSnow) do
-            if not s.el or not s.el.Parent then continue end
-            s.y = s.y + s.speed * dt
-            s.phase = s.phase + s.swaySpeed * dt
-            s.x = s.x + (s.drift + math.sin(s.phase) * s.swayAmp) * dt
-            if s.y > 1.02 then
-                s.y = -0.02; s.x = math.random() * 1.0
-                s.speed = math.random(30, 80) / 1000
-                s.drift = math.random(-30, 30) / 1000
-            end
-            if s.x < -0.05 then s.x = 1.05 end
-            if s.x > 1.05 then s.x = -0.05 end
-            s.el.Position = UDim2.new(s.x, 0, s.y, 0)
-        end
-    end)
-
-    local ttl = Instance.new("TextLabel")
-    ttl.Size = UDim2.new(1, 0, 0, 26); ttl.Position = UDim2.new(0, 0, 0, 14)
-    ttl.BackgroundTransparency = 1; ttl.Text = "DokooHub"
-    ttl.TextColor3 = C_TEXT; ttl.Font = Enum.Font.Ubuntu; ttl.TextSize = 16
-    ttl.ZIndex = 3
-    ttl.Parent = card
-
-    local sub = Instance.new("TextLabel")
-    sub.Size = UDim2.new(1, 0, 0, 16); sub.Position = UDim2.new(0, 0, 0, 40)
-    sub.BackgroundTransparency = 1; sub.Text = "by Dokoo2  •  winter edition"
-    sub.TextColor3 = C_ACCENT; sub.Font = Enum.Font.Ubuntu; sub.TextSize = 11
-    sub.ZIndex = 3
-    sub.Parent = card
-
-    local loadLbl = Instance.new("TextLabel")
-    loadLbl.Size = UDim2.new(1, 0, 0, 16); loadLbl.Position = UDim2.new(0, 0, 0, 62)
-    loadLbl.BackgroundTransparency = 1; loadLbl.Text = "Loading..."
-    loadLbl.TextColor3 = C_DIM; loadLbl.Font = Enum.Font.Ubuntu; loadLbl.TextSize = 11
-    loadLbl.ZIndex = 3
-    loadLbl.Parent = card
-
-    local phraseLbl = Instance.new("TextLabel")
-    phraseLbl.Size = UDim2.new(1, -20, 0, 14); phraseLbl.Position = UDim2.new(0, 10, 0, 82)
-    phraseLbl.BackgroundTransparency = 1
-    phraseLbl.Text = ""
-    phraseLbl.TextColor3 = C_ACCENT
-    phraseLbl.Font = Enum.Font.Ubuntu; phraseLbl.TextSize = 10
-    phraseLbl.TextTransparency = 0.1
-    phraseLbl.TextWrapped = true
-    phraseLbl.ZIndex = 3
-    phraseLbl.Parent = card
-
-    local barBg = Instance.new("Frame")
-    barBg.Size = UDim2.new(1, -60, 0, 8); barBg.Position = UDim2.new(0, 30, 0, 106)
-    barBg.BackgroundColor3 = C_PANEL; barBg.BorderSizePixel = 0; barBg.ZIndex = 3
-    barBg.Parent = card
-    local bbc = Instance.new("UICorner"); bbc.CornerRadius = UDim.new(1, 0); bbc.Parent = barBg
-
-    local fill = Instance.new("Frame")
-    fill.Size = UDim2.new(0, 0, 1, 0); fill.BackgroundColor3 = C_ACCENT
-    fill.BorderSizePixel = 0; fill.ZIndex = 3; fill.Parent = barBg
-    local fc = Instance.new("UICorner"); fc.CornerRadius = UDim.new(1, 0); fc.Parent = fill
-
-    local pct = Instance.new("TextLabel")
-    pct.Size = UDim2.new(1, 0, 0, 14); pct.Position = UDim2.new(0, 0, 0, 122)
-    pct.BackgroundTransparency = 1; pct.Text = "0%"
-    pct.TextColor3 = C_TEXT; pct.Font = Enum.Font.Ubuntu; pct.TextSize = 11
-    pct.ZIndex = 3
-    pct.Parent = card
-
-    local PHRASES = {
-        "Loading assets...",
-        "Preparing for you...",
-        "Initializing modules...",
-        "Configuring settings...",
-        "Almost ready...",
-    }
-
-    local usedPhrases = {}
-    local function pickRandomPhrase()
-        if #usedPhrases >= #PHRASES then usedPhrases = {} end
-        local pool = {}
-        for _, p in ipairs(PHRASES) do
-            local used = false
-            for _, u in ipairs(usedPhrases) do
-                if u == p then used = true; break end
-            end
-            if not used then table.insert(pool, p) end
-        end
-        local phrase = pool[math.random(1, #pool)]
-        table.insert(usedPhrases, phrase)
-        return phrase
-    end
-
-    local function setPhrase(text)
-        phraseLbl.Text = text
-        phraseLbl.TextTransparency = 0.8
-        TweenService:Create(phraseLbl, TweenInfo.new(0.25), {TextTransparency = 0.1}):Play()
-    end
-
-    setPhrase(pickRandomPhrase())
-
-    local phraseThread = task.spawn(function()
-        while phraseLbl.Parent do
-            task.wait(0.9)
-            if not phraseLbl.Parent then break end
-            setPhrase(pickRandomPhrase())
-        end
-    end)
-
-    local function setProgress(p)
-        p = math.clamp(p, 0, 1)
-        fill.Size = UDim2.new(p, 0, 1, 0)
-        pct.Text = math.floor(p * 100 + 0.5) .. "%"
-    end
-
-    local currentProgress = 0
-    local function animateTo(target, duration)
-        local startProgress = currentProgress
-        local startTime = tick()
-        local conn
-        conn = RunService.RenderStepped:Connect(function()
-            local t = math.clamp((tick() - startTime) / duration, 0, 1)
-            currentProgress = startProgress + (target - startProgress) * t
-            setProgress(currentProgress)
-            if t >= 1 and conn then
-                conn:Disconnect()
-                currentProgress = target
-                setProgress(target)
-            end
-        end)
-        task.wait(duration)
-    end
-
-    local SPEED = 0.20
-    local PAUSE_MIN, PAUSE_MAX = 0.6, 1.4
-
-    local stops = {}
-    local count = math.random(3, 5)
-    local pool = {}
-    for p = 8, 92 do table.insert(pool, p / 100) end
-    for i = 1, count do
-        if #pool == 0 then break end
-        local idx = math.random(1, #pool)
-        table.insert(stops, pool[idx])
-        table.remove(pool, idx)
-    end
-    table.sort(stops)
-    table.insert(stops, 1.0)
-
-    for i, target in ipairs(stops) do
-        local delta = target - currentProgress
-        if delta > 0 then
-            local duration = delta / SPEED
-            animateTo(target, duration)
-        end
-        if i < #stops then
-            setPhrase(pickRandomPhrase())
-            task.wait(PAUSE_MIN + math.random() * (PAUSE_MAX - PAUSE_MIN))
-        end
-    end
-
-    if phraseThread then
-        pcall(function() task.cancel(phraseThread) end)
-    end
-    if splashSnowConn then splashSnowConn:Disconnect() end
-
-    for i = 1, 10 do
-        card.BackgroundTransparency = 0.02 + (i / 10) * 0.98
-        ttl.TextTransparency = i / 10
-        sub.TextTransparency = i / 10
-        loadLbl.TextTransparency = i / 10
-        phraseLbl.TextTransparency = 0.1 + (i / 10) * 0.9
-        barBg.BackgroundTransparency = i / 10
-        fill.BackgroundTransparency = i / 10
-        pct.TextTransparency = i / 10
-        cs.Transparency = i / 10
-        task.wait(0.02)
-    end
-    splashGui:Destroy()
-end
-
-showSplash()
+-- ===================== ЗАГРУЗКА БЕЗ ЭКРАНА ЗАГРУЗКИ =====================
+-- Экран загрузки (splash) убран: скрипт стартует мгновенно.
 
 local VAGRANT_PLACE_ID = 100283815455755
 
@@ -528,48 +293,21 @@ local function showNotification(title, body, duration, playSound)
     end)
 end
 
-local Lighting = game:GetService("Lighting")
-local _origLighting = {
-    FogColor = Lighting.FogColor,
-    FogEnd = Lighting.FogEnd,
-    FogStart = Lighting.FogStart,
-    Ambient = Lighting.Ambient,
-    Brightness = Lighting.Brightness,
-    OutdoorAmbient = Lighting.OutdoorAmbient,
-    ColorShift_Top = Lighting.ColorShift_Top,
-    ColorShift_Bottom = Lighting.ColorShift_Bottom,
-}
-
-local _origAtmosphere = nil
-do
-    local atm = Lighting:FindFirstChildOfClass("Atmosphere")
-    if atm then
-        _origAtmosphere = {
-            Density = atm.Density,
-            Color = atm.Color,
-            Decay = atm.Decay,
-            Glare = atm.Glare,
-            Haze = atm.Haze,
-            Offset = atm.Offset,
-        }
-    end
-end
-
 local UserCfg = _G.DokooHubConfig or {}
 
 local Config = {
     ESP = {
         Enabled = (UserCfg.ESP and UserCfg.ESP.Enabled) or false,
-        MaxDistForHighlight = (UserCfg.ESP and UserCfg.ESP.MaxDistForHighlight) or 500,
+        MaxDistForHighlight = 5000, -- всегда 5000, ползунка больше нет
         HighlightColor = (UserCfg.ESP and UserCfg.ESP.HighlightColor) or Color3.fromRGB(0, 255, 0),
         OutlineColor = (UserCfg.ESP and UserCfg.ESP.OutlineColor) or Color3.fromRGB(0, 255, 0),
         TextColor = (UserCfg.ESP and UserCfg.ESP.TextColor) or Color3.fromRGB(255, 230, 150),
         TextSize = (UserCfg.ESP and UserCfg.ESP.TextSize) or 14,
-        ShowName = (UserCfg.ESP and UserCfg.ESP.ShowName) ~= nil and UserCfg.ESP.ShowName or true,
-        ShowDistance = (UserCfg.ESP and UserCfg.ESP.ShowDistance) ~= nil and UserCfg.ESP.ShowDistance or true,
-        ShowHealth = (UserCfg.ESP and UserCfg.ESP.ShowHealth) ~= nil and UserCfg.ESP.ShowHealth or true,
+        ShowName = true,     -- всегда показывается (тумблеров нет)
+        ShowDistance = true, -- всегда показывается
+        ShowHealth = true,   -- всегда показывается
         WhitelistHighlight = {
-            Enabled = (UserCfg.ESP and UserCfg.ESP.WhitelistHighlight and UserCfg.ESP.WhitelistHighlight.Enabled) ~= nil and UserCfg.ESP.WhitelistHighlight.Enabled or true,
+            Enabled = true, -- всегда включено (тумблера нет)
             FillColor = (UserCfg.ESP and UserCfg.ESP.WhitelistHighlight and UserCfg.ESP.WhitelistHighlight.FillColor) or Color3.fromRGB(255, 215, 0),
             OutlineColor = (UserCfg.ESP and UserCfg.ESP.WhitelistHighlight and UserCfg.ESP.WhitelistHighlight.OutlineColor) or Color3.fromRGB(255, 240, 180),
         },
@@ -578,11 +316,11 @@ local Config = {
         Enabled = (UserCfg.Aim and UserCfg.Aim.Enabled) or false,
         FOVRadius = (UserCfg.Aim and UserCfg.Aim.FOVRadius) or 100,
         Smoothness = (UserCfg.Aim and UserCfg.Aim.Smoothness) or 0.5,
-        MaxDistance = (UserCfg.Aim and UserCfg.Aim.MaxDistance) or 500,
+        MaxDistance = 525, -- всегда 525, ползунка нет
         MinDot = (UserCfg.Aim and UserCfg.Aim.MinDot) or 0.1,
         MaxMovePerFrame = (UserCfg.Aim and UserCfg.Aim.MaxMovePerFrame) or 60,
-        AimPart = (UserCfg.Aim and UserCfg.Aim.AimPart) or "Head",
-        ShowFOV = (UserCfg.Aim and UserCfg.Aim.ShowFOV) or false,
+        AimPart = "Head", -- всегда голова (выбора нет)
+        ShowFOV = true, -- всегда включено (тумблера нет)
         Whitelist = {},
     },
     InfiniteJump = { Enabled = (UserCfg.InfiniteJump and UserCfg.InfiniteJump.Enabled) or false },
@@ -597,118 +335,9 @@ local Config = {
         Size = (UserCfg.Cursor and UserCfg.Cursor.Size) or 32,
         HideDefault = (UserCfg.Cursor and UserCfg.Cursor.HideDefault) ~= nil and UserCfg.Cursor.HideDefault or true,
     },
-    Spectate = { AutoSwitchOnDeath = (UserCfg.Spectate and UserCfg.Spectate.AutoSwitchOnDeath) ~= nil and UserCfg.Spectate.AutoSwitchOnDeath or true },
-    Lighting = {
-        FogColor = (UserCfg.Lighting and UserCfg.Lighting.FogColor) or Color3.fromRGB(192, 192, 192),
-        FogStart = (UserCfg.Lighting and UserCfg.Lighting.FogStart) or 0,
-        FogEnd = (UserCfg.Lighting and UserCfg.Lighting.FogEnd) or 5000,
-        LightColor = (UserCfg.Lighting and UserCfg.Lighting.LightColor) or Color3.fromRGB(255, 255, 255),
-        Brightness = (UserCfg.Lighting and UserCfg.Lighting.Brightness) or 2,
-        Enabled = (UserCfg.Lighting and UserCfg.Lighting.Enabled) or false,
-    },
+    Spectate = { AutoSwitchOnDeath = true }, -- всегда включено (тумблера нет)
     Font = (UserCfg.Font) or "Silkscreen",
 }
-
-local function applyLighting()
-    local cfg = Config and Config.Lighting
-    if not cfg then return end
-
-    if not cfg.Enabled then
-        pcall(function()
-            Lighting.FogColor = _origLighting.FogColor
-            Lighting.FogEnd = _origLighting.FogEnd
-            Lighting.FogStart = _origLighting.FogStart
-            Lighting.Ambient = _origLighting.Ambient
-            Lighting.Brightness = _origLighting.Brightness
-            Lighting.OutdoorAmbient = _origLighting.OutdoorAmbient
-            Lighting.ColorShift_Top = _origLighting.ColorShift_Top
-            Lighting.ColorShift_Bottom = _origLighting.ColorShift_Bottom
-        end)
-        local atm = Lighting:FindFirstChildOfClass("Atmosphere")
-        if atm and _origAtmosphere then
-            pcall(function()
-                atm.Density = _origAtmosphere.Density
-                atm.Color = _origAtmosphere.Color
-                atm.Decay = _origAtmosphere.Decay
-                atm.Glare = _origAtmosphere.Glare
-                atm.Haze = _origAtmosphere.Haze
-                atm.Offset = _origAtmosphere.Offset
-            end)
-        end
-        local cc = Lighting:FindFirstChild("DokooHubColorCorrection")
-        if cc then cc:Destroy() end
-        return
-    end
-
-    pcall(function()
-        Lighting.FogColor = cfg.FogColor
-        Lighting.FogStart = cfg.FogStart
-        Lighting.FogEnd = cfg.FogEnd
-    end)
-
-    local atm = Lighting:FindFirstChildOfClass("Atmosphere")
-    if atm then
-        pcall(function()
-            atm.Color = cfg.FogColor
-            atm.Density = 0.1
-            atm.Haze = 0
-            atm.Glare = 0
-            atm.Decay = Color3.fromRGB(106, 112, 125)
-        end)
-    end
-
-    pcall(function()
-        Lighting.Ambient = cfg.LightColor
-        Lighting.OutdoorAmbient = cfg.LightColor
-        Lighting.ColorShift_Top = cfg.LightColor
-        Lighting.ColorShift_Bottom = cfg.LightColor
-    end)
-
-    pcall(function()
-        Lighting.Brightness = cfg.Brightness
-    end)
-
-    local cc = Lighting:FindFirstChild("DokooHubColorCorrection")
-    if not cc then
-        cc = Instance.new("ColorCorrectionEffect")
-        cc.Name = "DokooHubColorCorrection"
-        cc.Parent = Lighting
-    end
-    cc.Brightness = 0
-    cc.Contrast = 0
-    cc.Saturation = 0
-    cc.TintColor = Color3.fromRGB(255, 255, 255)
-end
-
-local function parseColor(str)
-    if not str or str == "" then return nil end
-    local r, g, b = str:match("(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
-    if not r then return nil end
-    r, g, b = tonumber(r), tonumber(g), tonumber(b)
-    if not r or not g or not b then return nil end
-    r = math.clamp(r, 0, 255)
-    g = math.clamp(g, 0, 255)
-    b = math.clamp(b, 0, 255)
-    return Color3.fromRGB(r, g, b)
-end
-
-local function colorToStr(c)
-    return string.format("%d,%d,%d",
-        math.floor(c.R * 255 + 0.5),
-        math.floor(c.G * 255 + 0.5),
-        math.floor(c.B * 255 + 0.5))
-end
-
-task.spawn(function()
-    while true do
-        task.wait(0.1)
-        if Config and Config.Lighting and Config.Lighting.Enabled then
-            applyLighting()
-        end
-    end
-end)
-
-if Config.Lighting.Enabled then applyLighting() end
 
 local FONT_OPTIONS = {
     Ubuntu = Enum.Font.Ubuntu, Calibri = Enum.Font.Gotham,
@@ -751,6 +380,8 @@ local function addAccent(el) table.insert(ThemeRefs.accent, {el=el, p="Backgroun
 
 local CursorCfg = Config.Cursor
 
+-- (локальный блок: чтобы не переполнить лимит локальных переменных Luau)
+do
 local function getHighestGuiParent()
     if type(gethui) == "function" then
         local ok, hui = pcall(gethui)
@@ -832,7 +463,11 @@ task.spawn(function()
         end
     end
 end)
+end
 
+
+-- ===================== ESP (как в 1 версии) =====================
+-- Highlight на персонаже + BillboardGui над головой с ником / HP / дистанцией.
 local espHighlights, espBillboards = {}, {}
 
 local function cleanupESPForPlayer(player)
@@ -868,6 +503,7 @@ local function updateESP(player)
         outlineCol = Config.ESP.OutlineColor
     end
 
+    -- ===== свечение (Highlight) =====
     if distance < Config.ESP.MaxDistForHighlight then
         if not espHighlights[player] or not espHighlights[player].Parent then
             local h = Instance.new("Highlight")
@@ -885,6 +521,7 @@ local function updateESP(player)
         if espHighlights[player] then espHighlights[player]:Destroy(); espHighlights[player] = nil end
     end
 
+    -- ===== текст над головой (BillboardGui) =====
     local infoBillboard = espBillboards[player]
     if not infoBillboard or not infoBillboard.Parent then
         infoBillboard = Instance.new("BillboardGui")
@@ -941,6 +578,7 @@ local function updateESP(player)
     end
 end
 
+
 local function setupPlayer(player)
     player.CharacterAdded:Connect(function() task.wait(0.5); updateESP(player) end)
     player.CharacterRemoving:Connect(function() cleanupESPForPlayer(player) end)
@@ -963,7 +601,7 @@ fovCircle.Radius = Config.Aim.FOVRadius
 fovCircle.Thickness = 1.5
 fovCircle.Transparency = 0.8
 fovCircle.Filled = false
-fovCircle.Color = Color3.fromRGB(255, 215, 0)
+fovCircle.Color = Theme.Outline -- цвет обводки скрипта (белый), зелёный — когда есть цель
 fovCircle.Visible = false
 fovCircle.NumSides = 60
 
@@ -978,8 +616,13 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- ===================== AIMBOT (камера) =====================
+-- FOV circle становится зелёным, когда в прицеле есть цель
+local FOV_TARGET_COLOR = Color3.fromRGB(0, 255, 0)
+
 RunService.RenderStepped:Connect(function()
     if not Config.Aim.Enabled then return end
+
+    fovCircle.Color = Theme.Outline -- по умолчанию цвет обводки скрипта
 
     local myChar = LocalPlayer.Character
     local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
@@ -1038,6 +681,7 @@ RunService.RenderStepped:Connect(function()
     end
     if not part then return end
 
+    fovCircle.Color = FOV_TARGET_COLOR -- цель в прицеле -> зелёный круг
     Camera.CFrame = CFrame.new(Camera.CFrame.Position, part.Position)
 end)
 
@@ -1135,34 +779,82 @@ local function setForceSpeedEnabled(enabled)
     end
 end
 
--- ===================== TERRAIN MODE =====================
--- Полностью логика из первого файла (setTerrainMode / terrainModeActive) + noclip как в Infinity Yield.
+-- ===================== JUMP POWER (30 - 60) =====================
+local JumpPower = {
+    Enabled = false,
+    Value = 50,
+    OrigPower = nil,
+    OrigUseJumpPower = nil,
+}
 
-local TerrainMode = {}
-TerrainMode.Active = false
-TerrainMode.MoveSpeed = 30
+local function applyJumpPower()
+    if not JumpPower.Enabled then return end
+    local hum = getHumanoid()
+    if not hum or hum.Health <= 0 then return end
+    pcall(function()
+        hum.UseJumpPower = true
+        hum.JumpPower = JumpPower.Value
+    end)
+end
 
-local terrainModeActive = false
-local terrainConnection = nil
+local function setJumpPowerEnabled(state)
+    JumpPower.Enabled = state
+    local hum = getHumanoid()
+    if state then
+        if hum and JumpPower.OrigPower == nil then
+            pcall(function()
+                JumpPower.OrigPower = hum.JumpPower
+                JumpPower.OrigUseJumpPower = hum.UseJumpPower
+            end)
+        end
+        applyJumpPower()
+    else
+        if hum and JumpPower.OrigPower ~= nil then
+            pcall(function()
+                hum.JumpPower = JumpPower.OrigPower
+                if JumpPower.OrigUseJumpPower ~= nil then
+                    hum.UseJumpPower = JumpPower.OrigUseJumpPower
+                end
+            end)
+        end
+    end
+end
+
+task.spawn(function()
+    while true do
+        task.wait(0.2)
+        if JumpPower.Enabled then applyJumpPower() end
+    end
+end)
+
+-- ===================== UNDERGROUND WALK =====================
+-- Полностью логика из первого файла (setUndergroundWalk / undergroundWalkActive) + noclip как в Infinity Yield.
+
+local UndergroundWalk = {}
+UndergroundWalk.Active = false
+UndergroundWalk.MoveSpeed = 30
+
+local undergroundWalkActive = false
+local uwConnection = nil
 local alignPos = nil
 local alignOri = nil
 local attachment = nil
 local lastKnownSurfaceY = nil
 
-local TM_DEPTH_BELOW_TERRAIN = 2.5
-local TM_SURFACE_OFFSET = 2
-local TM_DASH_INTERVAL = 5
-local TM_RAY_HEIGHT = 2000
-local TM_DASH_HOLD_TIME = 0.1
+local UW_DEPTH_BELOW_TERRAIN = 2.5
+local UW_SURFACE_OFFSET = 2
+local UW_DASH_INTERVAL = 5
+local UW_RAY_HEIGHT = 2000
+local UW_DASH_HOLD_TIME = 0.1
 
-local tmNoclipConn = nil
-local tmNoclipActive = false
+local uwNoclipConn = nil
+local uwNoclipActive = false
 
-local function tm_startNoclip()
-    if tmNoclipConn then return end
-    tmNoclipActive = true
-    tmNoclipConn = RunService.Stepped:Connect(function()
-        if not tmNoclipActive then return end
+local function uw_startNoclip()
+    if uwNoclipConn then return end
+    uwNoclipActive = true
+    uwNoclipConn = RunService.Stepped:Connect(function()
+        if not uwNoclipActive then return end
         local char = LocalPlayer.Character
         if not char then return end
         for _, part in ipairs(char:GetDescendants()) do
@@ -1175,11 +867,11 @@ local function tm_startNoclip()
     end)
 end
 
-local function tm_stopNoclip()
-    tmNoclipActive = false
-    if tmNoclipConn then
-        tmNoclipConn:Disconnect()
-        tmNoclipConn = nil
+local function uw_stopNoclip()
+    uwNoclipActive = false
+    if uwNoclipConn then
+        uwNoclipConn:Disconnect()
+        uwNoclipConn = nil
     end
     local char = LocalPlayer.Character
     if char then
@@ -1193,17 +885,17 @@ local function tm_stopNoclip()
     end
 end
 
-local function tm_getHRP()
+local function uw_getHRP()
     local char = LocalPlayer.Character
     return char and char:FindFirstChild("HumanoidRootPart")
 end
 
-local function tm_getHumanoid()
+local function uw_getHumanoid()
     local char = LocalPlayer.Character
     return char and char:FindFirstChildOfClass("Humanoid")
 end
 
-local function tm_setCollision(state)
+local function uw_setCollision(state)
     local char = LocalPlayer.Character
     if not char then return end
     for _, part in ipairs(char:GetDescendants()) do
@@ -1211,28 +903,28 @@ local function tm_setCollision(state)
     end
 end
 
-local function tm_getTopSurfaceY(hrp)
+local function uw_getTopSurfaceY(hrp)
     local rp = RaycastParams.new()
     rp.FilterType = Enum.RaycastFilterType.Include
     rp.FilterDescendantsInstances = { workspace.Terrain }
     rp.IgnoreWater = true
-    local origin = Vector3.new(hrp.Position.X, hrp.Position.Y + TM_RAY_HEIGHT, hrp.Position.Z)
-    local result = workspace:Raycast(origin, Vector3.new(0, -TM_RAY_HEIGHT * 2, 0), rp)
+    local origin = Vector3.new(hrp.Position.X, hrp.Position.Y + UW_RAY_HEIGHT, hrp.Position.Z)
+    local result = workspace:Raycast(origin, Vector3.new(0, -UW_RAY_HEIGHT * 2, 0), rp)
     return result and result.Position.Y or nil
 end
 
-local function tm_getTopSurfaceYFallback(hrp)
+local function uw_getTopSurfaceYFallback(hrp)
     local rp = RaycastParams.new()
     rp.FilterType = Enum.RaycastFilterType.Exclude
     rp.FilterDescendantsInstances = { LocalPlayer.Character }
     rp.IgnoreWater = true
-    local origin = Vector3.new(hrp.Position.X, hrp.Position.Y + TM_RAY_HEIGHT, hrp.Position.Z)
-    local result = workspace:Raycast(origin, Vector3.new(0, -TM_RAY_HEIGHT * 2, 0), rp)
+    local origin = Vector3.new(hrp.Position.X, hrp.Position.Y + UW_RAY_HEIGHT, hrp.Position.Z)
+    local result = workspace:Raycast(origin, Vector3.new(0, -UW_RAY_HEIGHT * 2, 0), rp)
     return result and result.Position.Y or nil
 end
 
-local function tm_getSurfaceY(hrp)
-    local y = tm_getTopSurfaceY(hrp) or tm_getTopSurfaceYFallback(hrp)
+local function uw_getSurfaceY(hrp)
+    local y = uw_getTopSurfaceY(hrp) or uw_getTopSurfaceYFallback(hrp)
     if y then
         lastKnownSurfaceY = y
         return y
@@ -1240,17 +932,17 @@ local function tm_getSurfaceY(hrp)
     return lastKnownSurfaceY
 end
 
-local function tm_createAligns(hrp)
+local function uw_createAligns(hrp)
     if alignPos then alignPos:Destroy() end
     if alignOri then alignOri:Destroy() end
     if attachment then attachment:Destroy() end
 
     attachment = Instance.new("Attachment")
-    attachment.Name = "TerrainModeAttachment"
+    attachment.Name = "UndergroundWalkAttachment"
     attachment.Parent = hrp
 
     local ap = Instance.new("AlignPosition")
-    ap.Name = "TerrainModeAlign"
+    ap.Name = "UndergroundWalkAlign"
     ap.Attachment0 = attachment
     ap.Mode = Enum.PositionAlignmentMode.OneAttachment
     ap.Position = hrp.Position
@@ -1262,7 +954,7 @@ local function tm_createAligns(hrp)
     ap.Parent = hrp
 
     local ao = Instance.new("AlignOrientation")
-    ao.Name = "TerrainModeAlignOri"
+    ao.Name = "UndergroundWalkAlignOri"
     ao.Attachment0 = attachment
     ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
     ao.CFrame = hrp.CFrame
@@ -1275,14 +967,14 @@ local function tm_createAligns(hrp)
     alignOri = ao
 end
 
-local function tm_destroyAligns()
-    local hrp = tm_getHRP()
+local function uw_destroyAligns()
+    local hrp = uw_getHRP()
     if hrp then
-        local ap = hrp:FindFirstChild("TerrainModeAlign")
+        local ap = hrp:FindFirstChild("UndergroundWalkAlign")
         if ap then ap:Destroy() end
-        local ao = hrp:FindFirstChild("TerrainModeAlignOri")
+        local ao = hrp:FindFirstChild("UndergroundWalkAlignOri")
         if ao then ao:Destroy() end
-        local att = hrp:FindFirstChild("TerrainModeAttachment")
+        local att = hrp:FindFirstChild("UndergroundWalkAttachment")
         if att then att:Destroy() end
     end
     alignPos = nil
@@ -1290,73 +982,73 @@ local function tm_destroyAligns()
     attachment = nil
 end
 
-local function setTerrainMode(state)
-    if state == terrainModeActive then return end
-    terrainModeActive = state
-    TerrainMode.Active = state
+local function setUndergroundWalk(state)
+    if state == undergroundWalkActive then return end
+    undergroundWalkActive = state
+    UndergroundWalk.Active = state
 
     local char = LocalPlayer.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
 
     if state then
-        tm_setCollision(false)
-        tm_startNoclip()
+        uw_setCollision(false)
+        uw_startNoclip()
         if hum then hum.PlatformStand = true end
 
-        local hrp = tm_getHRP()
+        local hrp = uw_getHRP()
         if not hrp then return end
 
         lastKnownSurfaceY = nil
-        local topY = tm_getSurfaceY(hrp)
+        local topY = uw_getSurfaceY(hrp)
         if topY then
-            hrp.CFrame = CFrame.new(hrp.Position.X, topY - TM_DEPTH_BELOW_TERRAIN, hrp.Position.Z) * hrp.CFrame.Rotation
+            hrp.CFrame = CFrame.new(hrp.Position.X, topY - UW_DEPTH_BELOW_TERRAIN, hrp.Position.Z) * hrp.CFrame.Rotation
         end
         task.wait(0.05)
 
-        tm_createAligns(hrp)
+        uw_createAligns(hrp)
 
-        local nextDash = tick() + TM_DASH_INTERVAL
+        local nextDash = tick() + UW_DASH_INTERVAL
         local dashState = "idle"
         local dashHoldUntil = 0
         local dashTopY = 0
         local dashDownY = 0
 
-        terrainConnection = RunService.Heartbeat:Connect(function(dt)
-            if not terrainModeActive then return end
-            local hrp = tm_getHRP()
-            local hum = tm_getHumanoid()
+        uwConnection = RunService.Heartbeat:Connect(function(dt)
+            if not undergroundWalkActive then return end
+            local hrp = uw_getHRP()
+            local hum = uw_getHumanoid()
             if not hrp or not hum then return end
             if not alignPos or not alignPos.Parent then
-                tm_createAligns(hrp)
+                uw_createAligns(hrp)
             end
 
             local pos = hrp.Position
             local now = tick()
 
-            local topSurface = tm_getSurfaceY(hrp)
+            local topSurface = uw_getSurfaceY(hrp)
             local targetDepthY
             if topSurface then
-                targetDepthY = topSurface - TM_DEPTH_BELOW_TERRAIN
+                targetDepthY = topSurface - UW_DEPTH_BELOW_TERRAIN
             else
                 targetDepthY = pos.Y
             end
 
             if dashState == "idle" and now >= nextDash then
                 if topSurface then
-                    dashTopY = topSurface + TM_SURFACE_OFFSET
-                    dashDownY = topSurface - TM_DEPTH_BELOW_TERRAIN
+                    dashTopY = topSurface + UW_SURFACE_OFFSET
+                    dashDownY = topSurface - UW_DEPTH_BELOW_TERRAIN
                     hrp.CFrame = CFrame.new(pos.X, dashTopY, pos.Z) * hrp.CFrame.Rotation
                     alignPos.Position = Vector3.new(pos.X, dashTopY, pos.Z)
-                    dashHoldUntil = now + TM_DASH_HOLD_TIME
+                    dashHoldUntil = now + UW_DASH_HOLD_TIME
                     dashState = "holding"
-                    nextDash = now + TM_DASH_INTERVAL
+                    nextDash = now + UW_DASH_INTERVAL
                 end
             elseif dashState == "holding" then
                 hrp.CFrame = CFrame.new(pos.X, dashTopY, pos.Z) * hrp.CFrame.Rotation
                 alignPos.Position = Vector3.new(pos.X, dashTopY, pos.Z)
                 if now >= dashHoldUntil then
-                    local surf2 = tm_getSurfaceY(hrp)
-                    dashDownY = surf2 and (surf2 - TM_DEPTH_BELOW_TERRAIN) or dashDownY
+                    local surf2 = uw_getSurfaceY(hrp)
+                    dashDownY = surf2 and (surf2 - UW_DEPTH_BELOW_TERRAIN) or dashDownY
                     hrp.CFrame = CFrame.new(pos.X, dashDownY, pos.Z) * hrp.CFrame.Rotation
                     alignPos.Position = Vector3.new(pos.X, dashDownY, pos.Z)
                     dashState = "idle"
@@ -1369,20 +1061,20 @@ local function setTerrainMode(state)
             alignOri.CFrame = hrp.CFrame
 
             local moveDir = hum.MoveDirection
-            local targetVelXZ = Vector3.new(moveDir.X * TerrainMode.MoveSpeed, 0, moveDir.Z * TerrainMode.MoveSpeed)
+            local targetVelXZ = Vector3.new(moveDir.X * UndergroundWalk.MoveSpeed, 0, moveDir.Z * UndergroundWalk.MoveSpeed)
             hrp.AssemblyLinearVelocity = Vector3.new(targetVelXZ.X, 0, targetVelXZ.Z)
             hrp.AssemblyAngularVelocity = Vector3.zero
         end)
     else
-        if terrainConnection then terrainConnection:Disconnect(); terrainConnection = nil end
-        tm_destroyAligns()
-        tm_stopNoclip()
-        tm_setCollision(true)
+        if uwConnection then uwConnection:Disconnect(); uwConnection = nil end
+        uw_destroyAligns()
+        uw_stopNoclip()
+        uw_setCollision(true)
         if hum then hum.PlatformStand = false end
 
-        local hrp = tm_getHRP()
+        local hrp = uw_getHRP()
         if hrp then
-            local surfY = tm_getSurfaceY(hrp)
+            local surfY = uw_getSurfaceY(hrp)
             if surfY then
                 hrp.CFrame = CFrame.new(hrp.Position.X, surfY + 3, hrp.Position.Z) * hrp.CFrame.Rotation
             end
@@ -1390,29 +1082,29 @@ local function setTerrainMode(state)
     end
 end
 
-local function tm_onCharacterAdded(newChar)
+local function uw_onCharacterAdded(newChar)
     local hum = newChar:WaitForChild("Humanoid", 5)
     if not hum then return end
     local hrp = newChar:WaitForChild("HumanoidRootPart", 5)
     if not hrp then return end
 
     hum.Died:Connect(function()
-        if terrainModeActive then
-            setTerrainMode(false)
-            if refreshTerrainUI then refreshTerrainUI() end
+        if undergroundWalkActive then
+            setUndergroundWalk(false)
+            if refreshUndergroundWalkUI then refreshUndergroundWalkUI() end
         end
     end)
 end
 
-LocalPlayer.CharacterAdded:Connect(tm_onCharacterAdded)
+LocalPlayer.CharacterAdded:Connect(uw_onCharacterAdded)
 if LocalPlayer.Character then
-    tm_onCharacterAdded(LocalPlayer.Character)
+    uw_onCharacterAdded(LocalPlayer.Character)
 end
 
-function tm_setMode(state)
-    setTerrainMode(state)
+function uw_setMode(state)
+    setUndergroundWalk(state)
 end
--- ===================== /TERRAIN MODE =====================
+-- ===================== /UNDERGROUND WALK =====================
 -- ===================== AUTO TP TO DEATH + МЕТКИ =====================
 local AutoTpToDeath = {
     Enabled = false,
@@ -1541,13 +1233,6 @@ local function startPermaTP(targetPlayer)
     end)
 end
 
--- ===================== REJOIN =====================
-local function doRejoin()
-    pcall(function()
-        game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer)
-    end)
-end
-
 -- ===================== ТЕЛЕПОРТ =====================
 local function teleportToPlayer(targetPlayer)
     if not targetPlayer or targetPlayer == LocalPlayer then return end
@@ -1639,6 +1324,73 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
+-- ===================== AUTO REJOIN ON KICK =====================
+-- При кике/дисконнекте перезаходит на ТОТ ЖЕ сервер (по JobId / ServerInstanceId).
+local AutoRejoin = {
+    Enabled = false,
+    JobId = game.JobId,
+    PlaceId = game.PlaceId,
+    Busy = false,
+}
+
+local function ar_rejoin(attempts)
+    if not AutoRejoin.Enabled or AutoRejoin.Busy then return end
+    AutoRejoin.Busy = true
+    local jobId = AutoRejoin.JobId
+    local placeId = AutoRejoin.PlaceId
+    task.spawn(function()
+        for _ = 1, (attempts or 6) do
+            pcall(function()
+                local TeleportService = game:GetService("TeleportService")
+                if jobId and jobId ~= "" then
+                    -- вход именно в тот же серверный инстанс
+                    TeleportService:TeleportToPlaceInstance(placeId, jobId, LocalPlayer)
+                else
+                    TeleportService:Teleport(placeId, LocalPlayer)
+                end
+            end)
+            task.wait(1.5)
+        end
+        AutoRejoin.Busy = false
+    end)
+end
+
+task.spawn(function()
+    -- 1) появилось сообщение об ошибке / кике
+    pcall(function()
+        local GuiService = game:GetService("GuiService")
+        GuiService.ErrorMessageChanged:Connect(function()
+            if AutoRejoin.Enabled then ar_rejoin(10) end
+        end)
+    end)
+
+    -- 2) LocalPlayer отцепился от Players (кик / disconnect)
+    pcall(function()
+        LocalPlayer.AncestryChanged:Connect(function(_, parent)
+            if parent == nil and AutoRejoin.Enabled then ar_rejoin(10) end
+        end)
+    end)
+
+    -- 3) вотчдог по Heartbeat: если движок "замер" — нас выкинуло
+    local lastBeat = tick()
+    RunService.Heartbeat:Connect(function() lastBeat = tick() end)
+
+    while true do
+        task.wait(0.5)
+        if AutoRejoin.Enabled then
+            local plr = Players.LocalPlayer
+            if not plr or not plr.Parent then
+                ar_rejoin(10)
+            elseif tick() - lastBeat > 8 then
+                ar_rejoin(10)
+                lastBeat = tick()
+            end
+        else
+            lastBeat = tick()
+        end
+    end
+end)
+
 local oldMenu = guiParent:FindFirstChild("DokooHubMenu")
 if oldMenu then oldMenu:Destroy() end
 
@@ -1663,94 +1415,7 @@ local mainCorner = Instance.new("UICorner"); mainCorner.CornerRadius = UDim.new(
 local mainStroke = Instance.new("UIStroke"); mainStroke.Thickness = 1.5; mainStroke.Parent = main
 addStroke(mainStroke)
 
--- ===================== SNOWFLAKES (inside main window) =====================
 main.ClipsDescendants = true
-
-local snowLayer = Instance.new("Frame")
-snowLayer.Name = "SnowLayer"
-snowLayer.Size = UDim2.new(1, 0, 1, 0)
-snowLayer.BackgroundTransparency = 1
-snowLayer.BorderSizePixel = 0
-snowLayer.ZIndex = 2
-snowLayer.ClipsDescendants = true
-snowLayer.Parent = main
-
-local SNOW_COUNT = 45
-local snowflakes = {}
-
-local function randomSnowflake()
-    local isText = math.random() < 0.35
-    local el
-    if isText then
-        el = Instance.new("TextLabel")
-        el.Text = "❄"
-        el.TextColor3 = Color3.fromRGB(255, 255, 255)
-        el.TextTransparency = 0.05
-        el.Font = Enum.Font.GothamBold
-        el.TextSize = math.random(10, 18)
-        el.BackgroundTransparency = 1
-    else
-        el = Instance.new("Frame")
-        el.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        el.BackgroundTransparency = 0.15
-        el.BorderSizePixel = 0
-        local c = Instance.new("UICorner")
-        c.CornerRadius = UDim.new(1, 0)
-        c.Parent = el
-    end
-
-    local size = math.random(3, 6)
-    el.Size = UDim2.new(0, size, 0, size)
-    el.ZIndex = 2
-    el.Parent = snowLayer
-
-    local data = {
-        el = el,
-        x = math.random() * 1.0,
-        y = math.random() * 1.0,
-        speed = math.random(20, 70) / 1000,
-        drift = math.random(-30, 30) / 1000,
-        phase = math.random() * math.pi * 2,
-        swaySpeed = math.random(1, 3),
-        swayAmp = math.random(8, 26) / 1000,
-    }
-    table.insert(snowflakes, data)
-    return data
-end
-
-for i = 1, SNOW_COUNT do randomSnowflake() end
-
-local snowConn = RunService.RenderStepped:Connect(function(dt)
-    if not main.Visible then return end
-
-    local abs = main.AbsoluteSize
-    if abs.X <= 0 or abs.Y <= 0 then return end
-
-    for _, s in ipairs(snowflakes) do
-        if not s.el or not s.el.Parent then
-            for i, v in ipairs(snowflakes) do
-                if v == s then table.remove(snowflakes, i); break end
-            end
-            randomSnowflake()
-            continue
-        end
-
-        s.y = s.y + s.speed * dt
-        s.phase = s.phase + s.swaySpeed * dt
-        s.x = s.x + (s.drift + math.sin(s.phase) * s.swayAmp) * dt
-
-        if s.y > 1.02 then
-            s.y = -0.02
-            s.x = math.random() * 1.0
-            s.speed = math.random(20, 70) / 1000
-            s.drift = math.random(-30, 30) / 1000
-        end
-        if s.x < -0.05 then s.x = 1.05 end
-        if s.x > 1.05 then s.x = -0.05 end
-
-        s.el.Position = UDim2.new(s.x, 0, s.y, 0)
-    end
-end)
 
 local RESIZE_MIN_W, RESIZE_MIN_H = 550, 380
 local resizeHandle = Instance.new("TextButton")
@@ -1852,6 +1517,22 @@ local function makeSectionHeader(parent, text)
     table.insert(ThemeRefs.bg, {el=line, p="BackgroundColor3"})
 end
 
+-- строка с информацией (не кликабельная)
+local function makeInfoRow(parent, text)
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -8, 0, 18)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = text
+    lbl.TextSize = 11
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.TextColor3 = Theme.Accent
+    lbl.TextTransparency = 0.25
+    lbl.Parent = parent
+    addFont(lbl)
+    table.insert(ThemeRefs.text, {el=lbl, p="TextColor3"})
+    return lbl
+end
+
 local function makeToggle(parent, name, getter, setter, callback)
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 0, 26); btn.BorderSizePixel = 0
@@ -1918,7 +1599,7 @@ local function makeSlider(parent, name, min, max, getter, setter, isInt, callbac
     bar.BorderSizePixel = 0; bar.Text = ""; bar.AutoButtonColor = false; bar.Parent = row
     addBtn(bar)
     local bc = Instance.new("UICorner"); bc.CornerRadius = UDim.new(1, 0); bc.Parent = bar
-    if not noClick then hookButton(bar) end
+    -- звук на ползунках не играем
 
     local fill = Instance.new("Frame")
     fill.BorderSizePixel = 0; fill.Parent = bar
@@ -2028,7 +1709,7 @@ local function makeWideBtn(parent, name, cb)
     return btn
 end
 
-local tabNames = { "Combat", "Game Customization", "Movement", "Music" }
+local tabNames = { "Combat", "Movement" }
 local tabButtons, tabFrames = {}, {}
 
 local function switchTab(name)
@@ -2073,103 +1754,32 @@ for i, name in ipairs(tabNames) do
 end
 
 local combatTab = tabFrames["Combat"]
-local gameCustTab = tabFrames["Game Customization"]
 local movementTab = tabFrames["Movement"]
-local musicTab = tabFrames["Music"]
+
+-- whitelist UI ссылки (объявляем заранее, используются в spectate)
+local wlListFrame
+local refreshWhitelistUI
 
 -- ===================== COMBAT (Aimbot + ESP + Spectate) =====================
 makeSectionHeader(combatTab, "AIMBOT (CAMERA)")
 makeToggle(combatTab, "Aimbot Enabled",
     function() return Config.Aim.Enabled end,
     function(v) Config.Aim.Enabled = v end)
-
-local aimPartRow = Instance.new("Frame")
-aimPartRow.Size = UDim2.new(1, 0, 0, 46); aimPartRow.BorderSizePixel = 0
-aimPartRow.Parent = combatTab
-addBtn(aimPartRow)
-local aprc = Instance.new("UICorner"); aprc.CornerRadius = UDim.new(0, 6); aprc.Parent = aimPartRow
-
-local aprLbl = Instance.new("TextLabel")
-aprLbl.Size = UDim2.new(1, -24, 0, 18); aprLbl.Position = UDim2.new(0, 12, 0, 2)
-aprLbl.BackgroundTransparency = 1; aprLbl.Text = "Aim Part"
-aprLbl.TextSize = 12
-aprLbl.TextXAlignment = Enum.TextXAlignment.Left; aprLbl.Parent = aimPartRow
-addText(aprLbl); addFont(aprLbl)
-
-local aprRow = Instance.new("Frame")
-aprRow.Size = UDim2.new(1, -24, 0, 20); aprRow.Position = UDim2.new(0, 12, 0, 22)
-aprRow.BackgroundTransparency = 1; aprRow.Parent = aimPartRow
-local aprLayout = Instance.new("UIListLayout")
-aprLayout.FillDirection = Enum.FillDirection.Horizontal
-aprLayout.Padding = UDim.new(0, 4); aprLayout.SortOrder = Enum.SortOrder.LayoutOrder
-aprLayout.Parent = aprRow
-
-local aimPartBtns = {}
-local function syncAimParts()
-    for val, b in pairs(aimPartBtns) do
-        if Config.Aim.AimPart == val then
-            b.BackgroundColor3 = Theme.Accent
-            b.TextColor3 = Color3.fromRGB(255, 255, 255)
-        else
-            b.BackgroundColor3 = Theme.Button
-            b.TextColor3 = Theme.Text
-        end
-    end
-end
-
-for _, opt in ipairs({"Head", "Torso"}) do
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(0.5, -2, 1, 0); b.BorderSizePixel = 0
-    b.Text = opt; b.TextSize = 11; b.AutoButtonColor = true
-    b.Parent = aprRow
-    local bc = Instance.new("UICorner"); bc.CornerRadius = UDim.new(0, 4); bc.Parent = b
-    table.insert(ThemeRefs.button, {el=b, p="BackgroundColor3"})
-    table.insert(ThemeRefs.text, {el=b, p="TextColor3"})
-    addFont(b)
-    b.BackgroundColor3 = Theme.Button
-    b.TextColor3 = Theme.Text
-    aimPartBtns[opt] = b
-    hookButton(b)
-    b.MouseButton1Click:Connect(function()
-        Config.Aim.AimPart = opt; syncAimParts()
-    end)
-end
-syncAimParts()
-registerSync(syncAimParts)
+makeInfoRow(combatTab, "Max Distance : 525")
+makeInfoRow(combatTab, "Aim Part : Head")
 
 makeSlider(combatTab, "FOV Radius (px)", 10, 500,
     function() return Config.Aim.FOVRadius end,
     function(v) Config.Aim.FOVRadius = v; fovCircle.Radius = v end, true)
-
-makeToggle(combatTab, "Show FOV Circle",
-    function() return Config.Aim.ShowFOV end,
-    function(v) Config.Aim.ShowFOV = v end)
-
-makeSlider(combatTab, "Max Distance (studs)", 50, 2000,
-    function() return Config.Aim.MaxDistance end,
-    function(v) Config.Aim.MaxDistance = v end, true)
 
 -- ===================== ESP =====================
 makeSectionHeader(combatTab, "ESP")
 makeToggle(combatTab, "ESP Enabled",
     function() return Config.ESP.Enabled end,
     function(v) Config.ESP.Enabled = v end)
-makeSlider(combatTab, "Highlight distance", 50, 2000,
-    function() return Config.ESP.MaxDistForHighlight end,
-    function(v) Config.ESP.MaxDistForHighlight = v end, true)
 makeSlider(combatTab, "Text size", 8, 32,
     function() return Config.ESP.TextSize end,
     function(v) Config.ESP.TextSize = v end, true)
-
-makeSectionHeader(combatTab, "ESP ELEMENTS")
-makeToggle(combatTab, "Show Name", function() return Config.ESP.ShowName end, function(v) Config.ESP.ShowName = v end)
-makeToggle(combatTab, "Show Health", function() return Config.ESP.ShowHealth end, function(v) Config.ESP.ShowHealth = v end)
-makeToggle(combatTab, "Show Distance", function() return Config.ESP.ShowDistance end, function(v) Config.ESP.ShowDistance = v end)
-
-makeSectionHeader(combatTab, "WHITELIST HIGHLIGHT")
-makeToggle(combatTab, "Whitelist highlight enabled",
-    function() return Config.ESP.WhitelistHighlight.Enabled end,
-    function(v) Config.ESP.WhitelistHighlight.Enabled = v end)
 
 makeSectionHeader(combatTab, "SPECTATE")
 makeToggle(combatTab, "Spectate Enabled",
@@ -2181,10 +1791,6 @@ makeToggle(combatTab, "Spectate Enabled",
         else stopSpectate() end
     end,
     function() if refreshSpectateList then refreshSpectateList() end end)
-
-makeToggle(combatTab, "Auto-switch on death",
-    function() return Config.Spectate.AutoSwitchOnDeath end,
-    function(v) Config.Spectate.AutoSwitchOnDeath = v end)
 
 local specBtnRow = Instance.new("Frame")
 specBtnRow.Size = UDim2.new(1, 0, 0, 26); specBtnRow.BackgroundTransparency = 1
@@ -2294,11 +1900,136 @@ task.spawn(function()
     end
 end)
 
+-- ===================== WHITELIST (под SPECTATE) =====================
+makeSectionHeader(combatTab, "WHITELIST (Aimbot ignores these players)")
+
+makeTextBox(combatTab, "Add player (name + Enter)",
+    function() return "" end,
+    function() end,
+    function(text)
+        if not text or text == "" then return end
+        local name = text:gsub("%s", "")
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p.Name:lower() == name:lower() then name = p.Name; break end
+        end
+        Config.Aim.Whitelist[name] = true
+        if refreshWhitelistUI then refreshWhitelistUI() end
+        if refreshSpectateList then refreshSpectateList() end
+    end, "player name + Enter")
+
+wlListFrame = Instance.new("Frame")
+wlListFrame.Size = UDim2.new(1, 0, 0, 0)
+wlListFrame.AutomaticSize = Enum.AutomaticSize.Y
+wlListFrame.BorderSizePixel = 0; wlListFrame.Parent = combatTab
+addPanel(wlListFrame)
+local wlc = Instance.new("UICorner"); wlc.CornerRadius = UDim.new(0, 6); wlc.Parent = wlListFrame
+local wlLayout = Instance.new("UIListLayout")
+wlLayout.Padding = UDim.new(0, 2); wlLayout.SortOrder = Enum.SortOrder.LayoutOrder
+wlLayout.Parent = wlListFrame
+local wlPad = Instance.new("UIPadding")
+wlPad.PaddingTop = UDim.new(0, 4); wlPad.PaddingBottom = UDim.new(0, 4)
+wlPad.PaddingLeft = UDim.new(0, 4); wlPad.PaddingRight = UDim.new(0, 4)
+wlPad.Parent = wlListFrame
+
+refreshWhitelistUI = function()
+    for _, child in ipairs(wlListFrame:GetChildren()) do
+        if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then child:Destroy() end
+    end
+    local names = {}
+    for n in pairs(Config.Aim.Whitelist) do table.insert(names, n) end
+    table.sort(names)
+    if #names == 0 then
+        local e = Instance.new("TextLabel")
+        e.Size = UDim2.new(1, 0, 0, 20); e.BackgroundTransparency = 1
+        e.Text = "List is empty"; e.TextSize = 11
+        e.TextColor3 = Color3.fromRGB(170, 170, 170); e.Parent = wlListFrame
+        addFont(e); return
+    end
+    for _, name in ipairs(names) do
+        local row = Instance.new("Frame")
+        row.Size = UDim2.new(1, 0, 0, 20); row.BorderSizePixel = 0; row.Parent = wlListFrame
+        addBtn(row)
+        local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(0, 4); rc.Parent = row
+
+        local inGame = false
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p.Name == name then inGame = true; break end
+        end
+
+        local nl = Instance.new("TextLabel")
+        nl.Size = UDim2.new(1, -40, 1, 0); nl.Position = UDim2.new(0, 8, 0, 0)
+        nl.BackgroundTransparency = 1
+        nl.Text = name .. (inGame and "" or "  (not in game)")
+        nl.TextSize = 11
+        nl.TextColor3 = inGame and Theme.Text or Color3.fromRGB(170, 170, 170)
+        nl.TextXAlignment = Enum.TextXAlignment.Left; nl.Parent = row
+        addFont(nl)
+
+        local rb = Instance.new("TextButton")
+        rb.Size = UDim2.new(0, 20, 0, 16); rb.Position = UDim2.new(1, -22, 0, 2)
+        rb.BackgroundColor3 = Color3.fromRGB(120, 40, 40); rb.BorderSizePixel = 0
+        rb.Text = "X"; rb.TextColor3 = Color3.fromRGB(255, 255, 255)
+        rb.TextSize = 11; rb.Parent = row
+        addFont(rb)
+        local rbc = Instance.new("UICorner"); rbc.CornerRadius = UDim.new(0, 4); rbc.Parent = rb
+        hookButton(rb)
+
+        rb.MouseButton1Click:Connect(function()
+            Config.Aim.Whitelist[name] = nil
+            refreshWhitelistUI()
+            if refreshSpectateList then refreshSpectateList() end
+        end)
+    end
+end
+
+local wlBtnRow = Instance.new("Frame")
+wlBtnRow.Size = UDim2.new(1, 0, 0, 26); wlBtnRow.BackgroundTransparency = 1
+wlBtnRow.Parent = combatTab
+local wlBtnLayout = Instance.new("UIListLayout")
+wlBtnLayout.FillDirection = Enum.FillDirection.Horizontal
+wlBtnLayout.Padding = UDim.new(0, 6); wlBtnLayout.SortOrder = Enum.SortOrder.LayoutOrder
+wlBtnLayout.Parent = wlBtnRow
+
+makeTrioBtn(wlBtnRow, "Add All", function()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then Config.Aim.Whitelist[p.Name] = true end
+    end
+    refreshWhitelistUI(); if refreshSpectateList then refreshSpectateList() end
+end)
+makeTrioBtn(wlBtnRow, "Refresh", function()
+    refreshWhitelistUI()
+    if refreshSpectateList then refreshSpectateList() end
+end)
+makeTrioBtn(wlBtnRow, "Clear", function()
+    Config.Aim.Whitelist = {}
+    refreshWhitelistUI(); if refreshSpectateList then refreshSpectateList() end
+end)
+
+refreshWhitelistUI()
+
+-- ===================== AUTO REJOIN =====================
+makeSectionHeader(combatTab, "AUTO REJOIN")
+makeToggle(combatTab, "Auto Rejoin on Kick",
+    function() return AutoRejoin.Enabled end,
+    function(v) AutoRejoin.Enabled = v end)
+makeInfoRow(combatTab, "Rejoin: same server (100%)")
+
 -- ===================== MOVEMENT =====================
 makeSectionHeader(movementTab, "JUMP")
 makeToggle(movementTab, "Infinite Jump",
     function() return Config.InfiniteJump.Enabled end,
     function(v) Config.InfiniteJump.Enabled = v end)
+
+makeToggle(movementTab, "Jump Power Enabled",
+    function() return JumpPower.Enabled end,
+    function(v) setJumpPowerEnabled(v) end)
+
+makeSlider(movementTab, "Jump Power (30-60)", 30, 60,
+    function() return JumpPower.Value end,
+    function(v)
+        JumpPower.Value = math.clamp(v, 30, 60)
+        if JumpPower.Enabled then applyJumpPower() end
+    end, true)
 
 makeSectionHeader(movementTab, "FORCE SPEED")
 makeToggle(movementTab, "Force Speed Enabled",
@@ -2318,52 +2049,48 @@ makeSlider(movementTab, "Force Speed", 16, 35,
         end
     end, true)
 
--- 1) AUTO TELEPORT TO DEATH (+ Rejoin)
+-- 1) AUTO TELEPORT TO DEATH
 makeSectionHeader(movementTab, "AUTO TELEPORT TO DEATH")
 makeToggle(movementTab, "TP to death on respawn",
     function() return AutoTpToDeath.Enabled end,
     function(v) AutoTpToDeath.Enabled = v end)
 
-makeWideBtn(movementTab, "Rejoin Server", function()
-    doRejoin()
-end)
+-- 2) UNDERGROUND WALK
+makeSectionHeader(movementTab, "UNDERGROUND WALK")
 
--- 2) TERRAIN MODE
-makeSectionHeader(movementTab, "TERRAIN MODE")
+local uwToggleBtn = Instance.new("TextButton")
+uwToggleBtn.Size = UDim2.new(1, 0, 0, 28)
+uwToggleBtn.BorderSizePixel = 0
+uwToggleBtn.Text = "Underground Walk: OFF"
+uwToggleBtn.TextSize = 12
+uwToggleBtn.AutoButtonColor = false
+uwToggleBtn.Parent = movementTab
+addBtn(uwToggleBtn); addText(uwToggleBtn); addFont(uwToggleBtn)
+local uwBtnCorner = Instance.new("UICorner"); uwBtnCorner.CornerRadius = UDim.new(0, 6); uwBtnCorner.Parent = uwToggleBtn
+hookButton(uwToggleBtn)
 
-local terrainToggleBtn = Instance.new("TextButton")
-terrainToggleBtn.Size = UDim2.new(1, 0, 0, 28)
-terrainToggleBtn.BorderSizePixel = 0
-terrainToggleBtn.Text = "Terrain Mode: OFF"
-terrainToggleBtn.TextSize = 12
-terrainToggleBtn.AutoButtonColor = false
-terrainToggleBtn.Parent = movementTab
-addBtn(terrainToggleBtn); addText(terrainToggleBtn); addFont(terrainToggleBtn)
-local tmBtnCorner = Instance.new("UICorner"); tmBtnCorner.CornerRadius = UDim.new(0, 6); tmBtnCorner.Parent = terrainToggleBtn
-hookButton(terrainToggleBtn)
-
-function refreshTerrainUI()
-    if TerrainMode.Active then
-        terrainToggleBtn.Text = "Terrain Mode: ON"
-        terrainToggleBtn.BackgroundColor3 = Color3.fromRGB(40, 90, 50)
-        terrainToggleBtn.TextColor3 = Color3.fromRGB(120, 230, 140)
+function refreshUndergroundWalkUI()
+    if UndergroundWalk.Active then
+        uwToggleBtn.Text = "Underground Walk: ON"
+        uwToggleBtn.BackgroundColor3 = Color3.fromRGB(40, 90, 50)
+        uwToggleBtn.TextColor3 = Color3.fromRGB(120, 230, 140)
     else
-        terrainToggleBtn.Text = "Terrain Mode: OFF"
-        terrainToggleBtn.BackgroundColor3 = Theme.Button
-        terrainToggleBtn.TextColor3 = Theme.Text
+        uwToggleBtn.Text = "Underground Walk: OFF"
+        uwToggleBtn.BackgroundColor3 = Theme.Button
+        uwToggleBtn.TextColor3 = Theme.Text
     end
 end
 
-terrainToggleBtn.MouseButton1Click:Connect(function()
-    tm_setMode(not TerrainMode.Active)
-    refreshTerrainUI()
+uwToggleBtn.MouseButton1Click:Connect(function()
+    uw_setMode(not UndergroundWalk.Active)
+    refreshUndergroundWalkUI()
 end)
 
-makeSlider(movementTab, "Terrain Speed", 10, 32,
-    function() return TerrainMode.MoveSpeed end,
-    function(v) TerrainMode.MoveSpeed = math.clamp(v, 10, 32) end, true)
+makeSlider(movementTab, "Underground Speed", 10, 32,
+    function() return UndergroundWalk.MoveSpeed end,
+    function(v) UndergroundWalk.MoveSpeed = math.clamp(v, 10, 32) end, true)
 
-refreshTerrainUI()
+refreshUndergroundWalkUI()
 
 -- 3) MARKERS
 makeSectionHeader(movementTab, "MARKERS")
@@ -2437,6 +2164,7 @@ function refreshMarkersList()
         tpBtn.Parent = row
         local tpc = Instance.new("UICorner"); tpc.CornerRadius = UDim.new(0, 4); tpc.Parent = tpBtn
 
+        hookButton(tpBtn)
         tpBtn.MouseButton1Click:Connect(function()
             tpCharacterTo(marker.position)
         end)
@@ -2449,6 +2177,7 @@ function refreshMarkersList()
         renBtn.Parent = row
         local rc2 = Instance.new("UICorner"); rc2.CornerRadius = UDim.new(0, 4); rc2.Parent = renBtn
 
+        hookButton(renBtn)
         renBtn.MouseButton1Click:Connect(function()
             local inputGui = Instance.new("ScreenGui")
             inputGui.Name = "DokooMarkerRename"
@@ -2516,6 +2245,7 @@ function refreshMarkersList()
 
             box:CaptureFocus()
 
+            hookButton(okBtn)
             okBtn.MouseButton1Click:Connect(function()
                 local newName = box.Text
                 if newName and newName ~= "" then
@@ -2526,6 +2256,7 @@ function refreshMarkersList()
                 refreshMarkersList()
             end)
 
+            hookButton(cancelBtn)
             cancelBtn.MouseButton1Click:Connect(function()
                 inputGui:Destroy()
             end)
@@ -2543,6 +2274,7 @@ function refreshMarkersList()
         delBtn.Parent = row
         local dc = Instance.new("UICorner"); dc.CornerRadius = UDim.new(0, 4); dc.Parent = delBtn
 
+        hookButton(delBtn)
         delBtn.MouseButton1Click:Connect(function()
             table.remove(Markers, i)
             markers_save()
@@ -2706,387 +2438,131 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
     end
 end)
 
--- ===================== GAME CUSTOMIZATION =====================
-makeSectionHeader(gameCustTab, "WHITELIST Aimbot ignores these players")
+-- ===================== UNDERGROUND WALK MINI WINDOW =====================
+-- Отдельные функции для включения/выключения мини-окна (кнопка "U"):
+--     uw_hideMiniWindow()       -> полностью убрать мини-окно и кнопку "U"
+--     uw_showMiniWindow()       -> создать мини-окно и кнопку "U"
+--     uw_setMiniEnabled(bool)   -> true/false
+--     uw_isMiniEnabled()        -> true/false (текущее состояние)
+-- Начальное состояние задаётся переменной UW_MINI_DEFAULT в начале скрипта.
 
-local wlListFrame
-local refreshWhitelistUI
+local refreshUndergroundMini
+local miniEnabled = false
 
-makeTextBox(gameCustTab, "Add player (name + Enter)",
-    function() return "" end,
-    function() end,
-    function(text)
-        if not text or text == "" then return end
-        local name = text:gsub("%s", "")
-        for _, p in ipairs(Players:GetPlayers()) do
-            if p.Name:lower() == name:lower() then name = p.Name; break end
+local function uw_buildMini()
+    local tmMiniGui = Instance.new("ScreenGui")
+    tmMiniGui.Name = "DokooHubUndergroundMini"
+    tmMiniGui.ResetOnSpawn = false
+    tmMiniGui.IgnoreGuiInset = true
+    tmMiniGui.DisplayOrder = 50
+    tmMiniGui.Parent = guiParent
+
+    local tmMini = Instance.new("Frame")
+    tmMini.Name = "UndergroundMini"
+    tmMini.Size = UDim2.new(0, 180, 0, 40)
+    tmMini.Position = UDim2.new(0, 20, 0.5, -20)
+    tmMini.BackgroundColor3 = Theme.Background
+    tmMini.BorderSizePixel = 0
+    tmMini.Active = true
+    tmMini.Draggable = true
+    tmMini.Parent = tmMiniGui
+    local tmMinic = Instance.new("UICorner"); tmMinic.CornerRadius = UDim.new(0, 8); tmMinic.Parent = tmMini
+    local tmMinis = Instance.new("UIStroke"); tmMinis.Color = Theme.Outline; tmMinis.Thickness = 1.5; tmMinis.Parent = tmMini
+
+    local tmMiniBtn = Instance.new("TextButton")
+    tmMiniBtn.Size = UDim2.new(1, -8, 1, -8)
+    tmMiniBtn.Position = UDim2.new(0, 4, 0, 4)
+    tmMiniBtn.BorderSizePixel = 0
+    tmMiniBtn.Text = "Underground: OFF"
+    tmMiniBtn.TextSize = 12
+    tmMiniBtn.AutoButtonColor = false
+    tmMiniBtn.Parent = tmMini
+    addBtn(tmMiniBtn); addText(tmMiniBtn); addFont(tmMiniBtn)
+    local tmMiniBtnc = Instance.new("UICorner"); tmMiniBtnc.CornerRadius = UDim.new(0, 6); tmMiniBtnc.Parent = tmMiniBtn
+    hookButton(tmMiniBtn)
+
+    local tmMiniToggle = Instance.new("TextButton")
+    tmMiniToggle.Name = "UndergroundMiniToggle"
+    tmMiniToggle.Size = UDim2.new(0, 28, 0, 28)
+    tmMiniToggle.Position = UDim2.new(0, 20, 0.5, -60)
+    tmMiniToggle.BackgroundColor3 = Theme.Panel
+    tmMiniToggle.BorderSizePixel = 0
+    tmMiniToggle.Text = "U"
+    tmMiniToggle.TextColor3 = Theme.Accent
+    tmMiniToggle.TextSize = 13
+    tmMiniToggle.Font = Enum.Font.GothamBold
+    tmMiniToggle.AutoButtonColor = false
+    tmMiniToggle.Parent = tmMiniGui
+    local tmMiniTogglec = Instance.new("UICorner"); tmMiniTogglec.CornerRadius = UDim.new(0, 6); tmMiniTogglec.Parent = tmMiniToggle
+    local tmMiniToggles = Instance.new("UIStroke"); tmMiniToggles.Color = Theme.Outline; tmMiniToggles.Thickness = 1; tmMiniToggles.Parent = tmMiniToggle
+
+    refreshUndergroundMini = function()
+        if not tmMini or not tmMini.Parent then return end
+        if UndergroundWalk.Active then
+            tmMiniBtn.Text = "Underground: ON"
+            tmMiniBtn.BackgroundColor3 = Color3.fromRGB(40, 90, 50)
+            tmMiniBtn.TextColor3 = Color3.fromRGB(120, 230, 140)
+            tmMiniToggle.BackgroundColor3 = Color3.fromRGB(40, 90, 50)
+            tmMiniToggle.TextColor3 = Color3.fromRGB(120, 230, 140)
+        else
+            tmMiniBtn.Text = "Underground: OFF"
+            tmMiniBtn.BackgroundColor3 = Theme.Button
+            tmMiniBtn.TextColor3 = Theme.Text
+            tmMiniToggle.BackgroundColor3 = Theme.Panel
+            tmMiniToggle.TextColor3 = Theme.Accent
         end
-        Config.Aim.Whitelist[name] = true
-        if refreshWhitelistUI then refreshWhitelistUI() end
-        if refreshSpectateList then refreshSpectateList() end
-    end, "player name + Enter")
-
-wlListFrame = Instance.new("Frame")
-wlListFrame.Size = UDim2.new(1, 0, 0, 0)
-wlListFrame.AutomaticSize = Enum.AutomaticSize.Y
-wlListFrame.BorderSizePixel = 0; wlListFrame.Parent = gameCustTab
-addPanel(wlListFrame)
-local wlc = Instance.new("UICorner"); wlc.CornerRadius = UDim.new(0, 6); wlc.Parent = wlListFrame
-local wlLayout = Instance.new("UIListLayout")
-wlLayout.Padding = UDim.new(0, 2); wlLayout.SortOrder = Enum.SortOrder.LayoutOrder
-wlLayout.Parent = wlListFrame
-local wlPad = Instance.new("UIPadding")
-wlPad.PaddingTop = UDim.new(0, 4); wlPad.PaddingBottom = UDim.new(0, 4)
-wlPad.PaddingLeft = UDim.new(0, 4); wlPad.PaddingRight = UDim.new(0, 4)
-wlPad.Parent = wlListFrame
-
-refreshWhitelistUI = function()
-    for _, child in ipairs(wlListFrame:GetChildren()) do
-        if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then child:Destroy() end
     end
-    local names = {}
-    for n in pairs(Config.Aim.Whitelist) do table.insert(names, n) end
-    table.sort(names)
-    if #names == 0 then
-        local e = Instance.new("TextLabel")
-        e.Size = UDim2.new(1, 0, 0, 20); e.BackgroundTransparency = 1
-        e.Text = "List is empty"; e.TextSize = 11
-        e.TextColor3 = Color3.fromRGB(170, 170, 170); e.Parent = wlListFrame
-        addFont(e); return
-    end
-    for _, name in ipairs(names) do
-        local row = Instance.new("Frame")
-        row.Size = UDim2.new(1, 0, 0, 20); row.BorderSizePixel = 0; row.Parent = wlListFrame
-        addBtn(row)
-        local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(0, 4); rc.Parent = row
 
-        local inGame = false
-        for _, p in ipairs(Players:GetPlayers()) do
-            if p.Name == name then inGame = true; break end
-        end
-
-        local nl = Instance.new("TextLabel")
-        nl.Size = UDim2.new(1, -40, 1, 0); nl.Position = UDim2.new(0, 8, 0, 0)
-        nl.BackgroundTransparency = 1
-        nl.Text = name .. (inGame and "" or "  (not in game)")
-        nl.TextSize = 11
-        nl.TextColor3 = inGame and Theme.Text or Color3.fromRGB(170, 170, 170)
-        nl.TextXAlignment = Enum.TextXAlignment.Left; nl.Parent = row
-        addFont(nl)
-
-        local rb = Instance.new("TextButton")
-        rb.Size = UDim2.new(0, 20, 0, 16); rb.Position = UDim2.new(1, -22, 0, 2)
-        rb.BackgroundColor3 = Color3.fromRGB(120, 40, 40); rb.BorderSizePixel = 0
-        rb.Text = "X"; rb.TextColor3 = Color3.fromRGB(255, 255, 255)
-        rb.TextSize = 11; rb.Parent = row
-        addFont(rb)
-        local rbc = Instance.new("UICorner"); rbc.CornerRadius = UDim.new(0, 4); rbc.Parent = rb
-        hookButton(rb)
-
-        rb.MouseButton1Click:Connect(function()
-            Config.Aim.Whitelist[name] = nil
-            refreshWhitelistUI()
-            if refreshSpectateList then refreshSpectateList() end
-        end)
-    end
-end
-
-local wlBtnRow = Instance.new("Frame")
-wlBtnRow.Size = UDim2.new(1, 0, 0, 26); wlBtnRow.BackgroundTransparency = 1
-wlBtnRow.Parent = gameCustTab
-local wlBtnLayout = Instance.new("UIListLayout")
-wlBtnLayout.FillDirection = Enum.FillDirection.Horizontal
-wlBtnLayout.Padding = UDim.new(0, 6); wlBtnLayout.SortOrder = Enum.SortOrder.LayoutOrder
-wlBtnLayout.Parent = wlBtnRow
-
-makeTrioBtn(wlBtnRow, "Add All", function()
-    for _, p in ipairs(Players:GetPlayers()) do
-        if p ~= LocalPlayer then Config.Aim.Whitelist[p.Name] = true end
-    end
-    refreshWhitelistUI(); if refreshSpectateList then refreshSpectateList() end
-end)
-makeTrioBtn(wlBtnRow, "Refresh", function()
-    refreshWhitelistUI()
-    if refreshSpectateList then refreshSpectateList() end
-end)
-makeTrioBtn(wlBtnRow, "Clear", function()
-    Config.Aim.Whitelist = {}
-    refreshWhitelistUI(); if refreshSpectateList then refreshSpectateList() end
-end)
-
-refreshWhitelistUI()
-
-makeSectionHeader(gameCustTab, "LIGHTING & FOG")
-
-makeToggle(gameCustTab, "Custom lighting enabled",
-    function() return Config.Lighting.Enabled end,
-    function(v) Config.Lighting.Enabled = v; applyLighting() end)
-
-makeTextBox(gameCustTab, "Fog color (R,G,B)",
-    function() return colorToStr(Config.Lighting.FogColor) end,
-    function(v)
-        local c = parseColor(v)
-        if c then Config.Lighting.FogColor = c; applyLighting() end
-    end,
-    nil,
-    "e.g. 200,200,200")
-
-makeSlider(gameCustTab, "Brightness", 0, 5,
-    function() return Config.Lighting.Brightness end,
-    function(v) Config.Lighting.Brightness = v; applyLighting() end, false)
-
-makeSlider(gameCustTab, "Fog Start", 0, 1000,
-    function() return Config.Lighting.FogStart end,
-    function(v) Config.Lighting.FogStart = v; applyLighting() end, true)
-
-makeSlider(gameCustTab, "Fog End", 100, 100000,
-    function() return Config.Lighting.FogEnd end,
-    function(v) Config.Lighting.FogEnd = v; applyLighting() end, true)
-
-makeWideBtn(gameCustTab, "Reset lighting", function()
-    Config.Lighting.Enabled = false
-    Config.Lighting.FogColor = _origLighting.FogColor
-    Config.Lighting.LightColor = _origLighting.Ambient
-    Config.Lighting.Brightness = _origLighting.Brightness
-    Config.Lighting.FogStart = _origLighting.FogStart
-    Config.Lighting.FogEnd = _origLighting.FogEnd
-    applyLighting()
-    syncAll()
-end)
-
--- ===================== MUSIC TAB =====================
-local MUSIC_LIST = {
-    { name = "Diamonds",  id = "1846575559" },
-    { name = "Stadium Rave",   id = "1846368080" },
-    { name = "Raining Tacos",  id = "142376088" },
-    { name = "Relaxed Scene",  id = "1848354536" },
-    { name = "Crab Rave",      id = "5410086218" },
-    { name = "Chill Jazz",     id = "1845341094" },
-    { name = "Bossa Me (a)",   id = "1837768517" },
-    { name = "Christmas Music1",           id = "1841239715" },
-    { name = "Christmas Music2",           id = "1841242034" },
-}
-
-local currentMusicSound = nil
-local currentMusicId = nil
-local musicPlaying = false
-local musicMasterVolume = 0.5
-local musicLoopEnabled = true
-local musicShuffleEnabled = false
-
-makeSectionHeader(musicTab, "MUSIC PLAYER")
-
-local nowPlayingLbl = Instance.new("TextLabel")
-nowPlayingLbl.Size = UDim2.new(1, 0, 0, 20); nowPlayingLbl.BackgroundTransparency = 1
-nowPlayingLbl.Text = "Now playing: nothing"
-nowPlayingLbl.TextColor3 = Theme.Text
-nowPlayingLbl.TextSize = 11
-nowPlayingLbl.TextXAlignment = Enum.TextXAlignment.Left
-nowPlayingLbl.Parent = musicTab
-addFont(nowPlayingLbl)
-
-local function getSongNameById(id)
-    for _, s in ipairs(MUSIC_LIST) do
-        if tostring(s.id) == tostring(id) then return s.name or tostring(id) end
-    end
-    return tostring(id)
-end
-
-local function stopMusic()
-    if currentMusicSound then
-        pcall(function() currentMusicSound:Stop() end)
-        pcall(function() currentMusicSound:Destroy() end)
-        currentMusicSound = nil
-    end
-    musicPlaying = false
-    currentMusicId = nil
-end
-
-local function playMusic(songId)
-    stopMusic()
-    currentMusicSound = Instance.new("Sound")
-    currentMusicSound.SoundId = "rbxassetid://" .. tostring(songId)
-    currentMusicSound.Volume = musicMasterVolume
-    currentMusicSound.Looped = musicLoopEnabled and not musicShuffleEnabled
-    currentMusicSound.Parent = SoundService
-    pcall(function() currentMusicSound:Play() end)
-    musicPlaying = true
-    currentMusicId = tostring(songId)
-
-    currentMusicSound.Ended:Connect(function()
-        if not musicShuffleEnabled then return end
-        if not currentMusicSound or currentMusicSound.SoundId ~= "rbxassetid://" .. tostring(songId) then return end
-        local pool = {}
-        for _, s in ipairs(MUSIC_LIST) do
-            if tostring(s.id) ~= tostring(songId) then table.insert(pool, s.id) end
-        end
-        if #pool == 0 then return end
-        local nextId = pool[math.random(1, #pool)]
-        playMusic(nextId)
-        if nowPlayingLbl then
-            nowPlayingLbl.Text = "Now playing: " .. getSongNameById(nextId)
-        end
-    end)
-end
-
-local musicBtnRow = Instance.new("Frame")
-musicBtnRow.Size = UDim2.new(1, 0, 0, 26); musicBtnRow.BackgroundTransparency = 1
-musicBtnRow.Parent = musicTab
-local mbLayout = Instance.new("UIListLayout")
-mbLayout.FillDirection = Enum.FillDirection.Horizontal
-mbLayout.Padding = UDim.new(0, 6); mbLayout.SortOrder = Enum.SortOrder.LayoutOrder
-mbLayout.Parent = musicBtnRow
-
-makeSmallBtn(musicBtnRow, "Stop Music", function()
-    stopMusic()
-    nowPlayingLbl.Text = "Now playing: nothing"
-end)
-
-makeSmallBtn(musicBtnRow, "Resume", function()
-    if currentMusicId and not musicPlaying then
-        playMusic(currentMusicId)
-        nowPlayingLbl.Text = "Now playing: " .. getSongNameById(currentMusicId)
-    end
-end)
-
-makeToggle(musicTab, "Loop Music",
-    function() return musicLoopEnabled end,
-    function(v) musicLoopEnabled = v end,
-    function(v)
-        if currentMusicSound then currentMusicSound.Looped = v and not musicShuffleEnabled end
+    tmMiniBtn.MouseButton1Click:Connect(function()
+        uw_setMode(not UndergroundWalk.Active)
+        refreshUndergroundMini()
+        if refreshUndergroundWalkUI then refreshUndergroundWalkUI() end
     end)
 
-makeToggle(musicTab, "Random Shuffle",
-    function() return musicShuffleEnabled end,
-    function(v) musicShuffleEnabled = v end,
-    function(v)
-        if currentMusicSound then currentMusicSound.Looped = musicLoopEnabled and not v end
+    tmMiniToggle.MouseButton1Click:Connect(function()
+        tmMini.Visible = not tmMini.Visible
     end)
 
-makeSectionHeader(musicTab, "ID LIST")
-
-local musicScroll = Instance.new("ScrollingFrame")
-musicScroll.Size = UDim2.new(1, 0, 0, 300)
-musicScroll.BackgroundTransparency = 1
-musicScroll.BorderSizePixel = 0
-musicScroll.ScrollBarThickness = 4
-musicScroll.ScrollBarImageColor3 = Theme.Accent
-musicScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-musicScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-musicScroll.Parent = musicTab
-local msLayout = Instance.new("UIListLayout")
-msLayout.Padding = UDim.new(0, 3); msLayout.SortOrder = Enum.SortOrder.LayoutOrder
-msLayout.Parent = musicScroll
-
-for _, song in ipairs(MUSIC_LIST) do
-    local playBtn = Instance.new("TextButton")
-    playBtn.Size = UDim2.new(1, 0, 0, 26)
-    playBtn.BorderSizePixel = 0
-    playBtn.Text = song.name .. "  [" .. song.id .. "]"
-    playBtn.TextSize = 11
-    playBtn.TextXAlignment = Enum.TextXAlignment.Left
-    playBtn.AutoButtonColor = true
-    playBtn.Parent = musicScroll
-    addBtn(playBtn)
-    addText(playBtn)
-    addFont(playBtn)
-    local pbc = Instance.new("UICorner"); pbc.CornerRadius = UDim.new(0, 4); pbc.Parent = playBtn
-    local ppad = Instance.new("UIPadding")
-    ppad.PaddingLeft = UDim.new(0, 6); ppad.Parent = playBtn
-    hookButton(playBtn)
-    playBtn.MouseButton1Click:Connect(function()
-        playMusic(song.id)
-        nowPlayingLbl.Text = "Now playing: " .. song.name
-    end)
+    tmMini.Visible = false
+    refreshUndergroundMini()
 end
 
-makeSectionHeader(musicTab, "VOLUME")
+local function uw_destroyMini()
+    refreshUndergroundMini = nil
+    local g = guiParent:FindFirstChild("DokooHubUndergroundMini")
+    if g then pcall(function() g:Destroy() end) end
+end
 
-makeSlider(musicTab, "Music Volume", 0, 1,
-    function() return musicMasterVolume end,
-    function(v) musicMasterVolume = v; if currentMusicSound then currentMusicSound.Volume = v end end,
-    false, nil, true)
-
--- ===================== TERRAIN MODE MINI WINDOW =====================
-local tmMiniGui = Instance.new("ScreenGui")
-tmMiniGui.Name = "DokooHubTerrainMini"
-tmMiniGui.ResetOnSpawn = false
-tmMiniGui.IgnoreGuiInset = true
-tmMiniGui.DisplayOrder = 50
-tmMiniGui.Parent = guiParent
-
-local tmMini = Instance.new("Frame")
-tmMini.Name = "TerrainMini"
-tmMini.Size = UDim2.new(0, 180, 0, 40)
-tmMini.Position = UDim2.new(0, 20, 0.5, -20)
-tmMini.BackgroundColor3 = Theme.Background
-tmMini.BorderSizePixel = 0
-tmMini.Active = true
-tmMini.Draggable = true
-tmMini.Parent = tmMiniGui
-local tmMinic = Instance.new("UICorner"); tmMinic.CornerRadius = UDim.new(0, 8); tmMinic.Parent = tmMini
-local tmMinis = Instance.new("UIStroke"); tmMinis.Color = Theme.Outline; tmMinis.Thickness = 1.5; tmMinis.Parent = tmMini
-
-local tmMiniBtn = Instance.new("TextButton")
-tmMiniBtn.Size = UDim2.new(1, -8, 1, -8)
-tmMiniBtn.Position = UDim2.new(0, 4, 0, 4)
-tmMiniBtn.BorderSizePixel = 0
-tmMiniBtn.Text = "Terrain: OFF"
-tmMiniBtn.TextSize = 12
-tmMiniBtn.AutoButtonColor = false
-tmMiniBtn.Parent = tmMini
-addBtn(tmMiniBtn); addText(tmMiniBtn); addFont(tmMiniBtn)
-local tmMiniBtnc = Instance.new("UICorner"); tmMiniBtnc.CornerRadius = UDim.new(0, 6); tmMiniBtnc.Parent = tmMiniBtn
-hookButton(tmMiniBtn)
-
-local tmMiniToggle = Instance.new("TextButton")
-tmMiniToggle.Name = "TerrainMiniToggle"
-tmMiniToggle.Size = UDim2.new(0, 28, 0, 28)
-tmMiniToggle.Position = UDim2.new(0, 20, 0.5, -60)
-tmMiniToggle.BackgroundColor3 = Theme.Panel
-tmMiniToggle.BorderSizePixel = 0
-tmMiniToggle.Text = "T"
-tmMiniToggle.TextColor3 = Theme.Accent
-tmMiniToggle.TextSize = 13
-tmMiniToggle.Font = Enum.Font.GothamBold
-tmMiniToggle.AutoButtonColor = false
-tmMiniToggle.Parent = tmMiniGui
-local tmMiniTogglec = Instance.new("UICorner"); tmMiniTogglec.CornerRadius = UDim.new(0, 6); tmMiniTogglec.Parent = tmMiniToggle
-local tmMiniToggles = Instance.new("UIStroke"); tmMiniToggles.Color = Theme.Outline; tmMiniToggles.Thickness = 1; tmMiniToggles.Parent = tmMiniToggle
-
-local function refreshTerrainMini()
-    if TerrainMode.Active then
-        tmMiniBtn.Text = "Terrain: ON"
-        tmMiniBtn.BackgroundColor3 = Color3.fromRGB(40, 90, 50)
-        tmMiniBtn.TextColor3 = Color3.fromRGB(120, 230, 140)
-        tmMiniToggle.BackgroundColor3 = Color3.fromRGB(40, 90, 50)
-        tmMiniToggle.TextColor3 = Color3.fromRGB(120, 230, 140)
-    else
-        tmMiniBtn.Text = "Terrain: OFF"
-        tmMiniBtn.BackgroundColor3 = Theme.Button
-        tmMiniBtn.TextColor3 = Theme.Text
-        tmMiniToggle.BackgroundColor3 = Theme.Panel
-        tmMiniToggle.TextColor3 = Theme.Accent
+function uw_setMiniEnabled(state)
+    state = state and true or false
+    if state == miniEnabled then
+        if state and refreshUndergroundMini then refreshUndergroundMini() end
+        return
     end
+    miniEnabled = state
+    if state then uw_buildMini() else uw_destroyMini() end
 end
 
-tmMiniBtn.MouseButton1Click:Connect(function()
-    tm_setMode(not TerrainMode.Active)
-    refreshTerrainMini()
-    if refreshTerrainUI then refreshTerrainUI() end
-end)
+function uw_isMiniEnabled()
+    return miniEnabled
+end
 
-tmMiniToggle.MouseButton1Click:Connect(function()
-    tmMini.Visible = not tmMini.Visible
-end)
+-- Полностью убрать мини-окно ВМЕСТЕ с кнопкой "U" (кликнуть/нажать не на что).
+function uw_hideMiniWindow()
+    uw_setMiniEnabled(false)
+end
 
-tmMini.Visible = false
-refreshTerrainMini()
+-- Вернуть мини-окно и кнопку "U" обратно.
+function uw_showMiniWindow()
+    uw_setMiniEnabled(true)
+end
 
-local _origRefreshTerrainUI = refreshTerrainUI
-refreshTerrainUI = function()
-    if _origRefreshTerrainUI then _origRefreshTerrainUI() end
-    refreshTerrainMini()
+uw_setMiniEnabled(UW_MINI_DEFAULT)
+
+local _origRefreshUndergroundWalkUI = refreshUndergroundWalkUI
+refreshUndergroundWalkUI = function()
+    if _origRefreshUndergroundWalkUI then _origRefreshUndergroundWalkUI() end
+    if refreshUndergroundMini then refreshUndergroundMini() end
 end
 
 -- ===================== MENU =====================
@@ -3104,4 +2580,3 @@ end)
 
 print("[DokooHub by Dokoo2] Loaded. F1 to toggle menu.")
 
-showNotification("DokooHub", "Script successfully loaded", 5, false)
