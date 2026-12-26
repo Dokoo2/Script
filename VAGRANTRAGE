@@ -19,14 +19,7 @@ local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 local Mouse = LocalPlayer:GetMouse()
 
--- ===================== НАСТРОЙКИ СКРИПТА =====================
--- Мини-окно Underground Walk (кнопка "U") управляется функциями:
---     uw_hideMiniWindow()       -- ПОЛНОСТЬЮ убрать мини-окно и кнопку "U"
---     uw_showMiniWindow()       -- вернуть мини-окно и кнопку "U"
---     uw_setMiniEnabled(true)   -- то же, что show
---     uw_setMiniEnabled(false)  -- то же, что hide
--- Текущее состояние: uw_isMiniEnabled()
-local UW_MINI_DEFAULT = true   -- состояние мини-окна при загрузке скрипта
+local UW_MINI_DEFAULT = true
 
 local guiParent
 if type(gethui) == "function" then
@@ -36,8 +29,6 @@ else
     guiParent = LocalPlayer:WaitForChild("PlayerGui")
 end
 
--- ===================== ЗВУК ИНТЕРАКЦИИ =====================
--- Играется при нажатии на кнопки / тумблеры меню (ползунки — без звука).
 local UI_SOUND_ID = "rbxassetid://7593297942"
 local UI_SOUND_VOLUME = 0.35
 
@@ -80,9 +71,6 @@ end
 Players.PlayerAdded:Connect(function(p)
     if p ~= LocalPlayer then watchVictim(p) end
 end)
-
--- ===================== ЗАГРУЗКА БЕЗ ЭКРАНА ЗАГРУЗКИ =====================
--- Экран загрузки (splash) убран: скрипт стартует мгновенно.
 
 local VAGRANT_PLACE_ID = 100283815455755
 
@@ -298,16 +286,16 @@ local UserCfg = _G.DokooHubConfig or {}
 local Config = {
     ESP = {
         Enabled = (UserCfg.ESP and UserCfg.ESP.Enabled) or false,
-        MaxDistForHighlight = 5000, -- всегда 5000, ползунка больше нет
+        MaxDistForHighlight = 5000,
         HighlightColor = (UserCfg.ESP and UserCfg.ESP.HighlightColor) or Color3.fromRGB(0, 255, 0),
         OutlineColor = (UserCfg.ESP and UserCfg.ESP.OutlineColor) or Color3.fromRGB(0, 255, 0),
         TextColor = (UserCfg.ESP and UserCfg.ESP.TextColor) or Color3.fromRGB(255, 230, 150),
         TextSize = (UserCfg.ESP and UserCfg.ESP.TextSize) or 14,
-        ShowName = true,     -- всегда показывается (тумблеров нет)
-        ShowDistance = true, -- всегда показывается
-        ShowHealth = true,   -- всегда показывается
+        ShowName = true,
+        ShowDistance = true,
+        ShowHealth = true,
         WhitelistHighlight = {
-            Enabled = true, -- всегда включено (тумблера нет)
+            Enabled = true,
             FillColor = (UserCfg.ESP and UserCfg.ESP.WhitelistHighlight and UserCfg.ESP.WhitelistHighlight.FillColor) or Color3.fromRGB(255, 215, 0),
             OutlineColor = (UserCfg.ESP and UserCfg.ESP.WhitelistHighlight and UserCfg.ESP.WhitelistHighlight.OutlineColor) or Color3.fromRGB(255, 240, 180),
         },
@@ -316,11 +304,11 @@ local Config = {
         Enabled = (UserCfg.Aim and UserCfg.Aim.Enabled) or false,
         FOVRadius = (UserCfg.Aim and UserCfg.Aim.FOVRadius) or 100,
         Smoothness = (UserCfg.Aim and UserCfg.Aim.Smoothness) or 0.5,
-        MaxDistance = 525, -- всегда 525, ползунка нет
+        MaxDistance = 525,
         MinDot = (UserCfg.Aim and UserCfg.Aim.MinDot) or 0.1,
         MaxMovePerFrame = (UserCfg.Aim and UserCfg.Aim.MaxMovePerFrame) or 60,
-        AimPart = "Head", -- всегда голова (выбора нет)
-        ShowFOV = true, -- всегда включено (тумблера нет)
+        AimPart = "Head",
+        ShowFOV = true,
         Whitelist = {},
     },
     InfiniteJump = { Enabled = (UserCfg.InfiniteJump and UserCfg.InfiniteJump.Enabled) or false },
@@ -335,7 +323,7 @@ local Config = {
         Size = (UserCfg.Cursor and UserCfg.Cursor.Size) or 32,
         HideDefault = (UserCfg.Cursor and UserCfg.Cursor.HideDefault) ~= nil and UserCfg.Cursor.HideDefault or true,
     },
-    Spectate = { AutoSwitchOnDeath = true }, -- всегда включено (тумблера нет)
+    Spectate = { AutoSwitchOnDeath = true },
     Font = (UserCfg.Font) or "Silkscreen",
 }
 
@@ -353,7 +341,6 @@ local function applyFont()
     for _, el in ipairs(FontRefs) do pcall(function() el.Font = f end) end
 end
 
--- ===== WINTER THEME (бело-голубой, много белого) =====
 local DEFAULT_THEME = {
     Background = Color3.fromRGB(16, 24, 36),
     Panel = Color3.fromRGB(40, 62, 92),
@@ -380,7 +367,6 @@ local function addAccent(el) table.insert(ThemeRefs.accent, {el=el, p="Backgroun
 
 local CursorCfg = Config.Cursor
 
--- (локальный блок: чтобы не переполнить лимит локальных переменных Luau)
 do
 local function getHighestGuiParent()
     if type(gethui) == "function" then
@@ -465,9 +451,6 @@ task.spawn(function()
 end)
 end
 
-
--- ===================== ESP (как в 1 версии) =====================
--- Highlight на персонаже + BillboardGui над головой с ником / HP / дистанцией.
 local espHighlights, espBillboards = {}, {}
 
 local function cleanupESPForPlayer(player)
@@ -503,7 +486,6 @@ local function updateESP(player)
         outlineCol = Config.ESP.OutlineColor
     end
 
-    -- ===== свечение (Highlight) =====
     if distance < Config.ESP.MaxDistForHighlight then
         if not espHighlights[player] or not espHighlights[player].Parent then
             local h = Instance.new("Highlight")
@@ -521,7 +503,6 @@ local function updateESP(player)
         if espHighlights[player] then espHighlights[player]:Destroy(); espHighlights[player] = nil end
     end
 
-    -- ===== текст над головой (BillboardGui) =====
     local infoBillboard = espBillboards[player]
     if not infoBillboard or not infoBillboard.Parent then
         infoBillboard = Instance.new("BillboardGui")
@@ -578,7 +559,6 @@ local function updateESP(player)
     end
 end
 
-
 local function setupPlayer(player)
     player.CharacterAdded:Connect(function() task.wait(0.5); updateESP(player) end)
     player.CharacterRemoving:Connect(function() cleanupESPForPlayer(player) end)
@@ -595,13 +575,12 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
--- ===================== FOV CIRCLE =====================
 local fovCircle = Drawing.new("Circle")
 fovCircle.Radius = Config.Aim.FOVRadius
 fovCircle.Thickness = 1.5
 fovCircle.Transparency = 0.8
 fovCircle.Filled = false
-fovCircle.Color = Theme.Outline -- цвет обводки скрипта (белый), зелёный — когда есть цель
+fovCircle.Color = Theme.Outline
 fovCircle.Visible = false
 fovCircle.NumSides = 60
 
@@ -615,14 +594,12 @@ RunService.RenderStepped:Connect(function()
     fovCircle.Position = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
 end)
 
--- ===================== AIMBOT (камера) =====================
--- FOV circle становится зелёным, когда в прицеле есть цель
 local FOV_TARGET_COLOR = Color3.fromRGB(0, 255, 0)
 
 RunService.RenderStepped:Connect(function()
     if not Config.Aim.Enabled then return end
 
-    fovCircle.Color = Theme.Outline -- по умолчанию цвет обводки скрипта
+    fovCircle.Color = Theme.Outline
 
     local myChar = LocalPlayer.Character
     local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
@@ -681,11 +658,10 @@ RunService.RenderStepped:Connect(function()
     end
     if not part then return end
 
-    fovCircle.Color = FOV_TARGET_COLOR -- цель в прицеле -> зелёный круг
+    fovCircle.Color = FOV_TARGET_COLOR
     Camera.CFrame = CFrame.new(Camera.CFrame.Position, part.Position)
 end)
 
--- ===================== INFINITE JUMP =====================
 local function performJump()
     if not Config.InfiniteJump.Enabled then return end
     local char = LocalPlayer.Character
@@ -699,7 +675,6 @@ UserInputService.JumpRequest:Connect(function()
     if Config.InfiniteJump.Enabled then performJump() end
 end)
 
--- ===================== FORCE SPEED =====================
 local ForceSpeed = { Part = nil, Weld = nil, BodyVel = nil, Conn = nil }
 
 local function getHRP()
@@ -779,7 +754,6 @@ local function setForceSpeedEnabled(enabled)
     end
 end
 
--- ===================== JUMP POWER (30 - 60) =====================
 local JumpPower = {
     Enabled = false,
     Value = 50,
@@ -826,9 +800,6 @@ task.spawn(function()
         if JumpPower.Enabled then applyJumpPower() end
     end
 end)
-
--- ===================== UNDERGROUND WALK =====================
--- Полностью логика из первого файла (setUndergroundWalk / undergroundWalkActive) + noclip как в Infinity Yield.
 
 local UndergroundWalk = {}
 UndergroundWalk.Active = false
@@ -1104,8 +1075,7 @@ end
 function uw_setMode(state)
     setUndergroundWalk(state)
 end
--- ===================== /UNDERGROUND WALK =====================
--- ===================== AUTO TP TO DEATH + МЕТКИ =====================
+
 local AutoTpToDeath = {
     Enabled = false,
     LastDeathPosition = nil,
@@ -1115,7 +1085,6 @@ local AutoTpToDeath = {
 
 local Markers = {}
 
--- ===================== MARKERS PERSISTENCE =====================
 local MARKERS_FILE = "DokooHub_Markers.json"
 
 local function markers_save()
@@ -1201,7 +1170,6 @@ LocalPlayer.CharacterAdded:Connect(function(char)
     if Config.ForceSpeed.Enabled then setupForceSpeed() end
 end)
 
--- ===================== PERMA TP (BANG / PTP) =====================
 local PermaTP = {
     Target = nil,
     Conn = nil,
@@ -1233,7 +1201,6 @@ local function startPermaTP(targetPlayer)
     end)
 end
 
--- ===================== ТЕЛЕПОРТ =====================
 local function teleportToPlayer(targetPlayer)
     if not targetPlayer or targetPlayer == LocalPlayer then return end
 
@@ -1324,8 +1291,6 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
--- ===================== AUTO REJOIN ON KICK =====================
--- При кике/дисконнекте перезаходит на ТОТ ЖЕ сервер (по JobId / ServerInstanceId).
 local AutoRejoin = {
     Enabled = false,
     JobId = game.JobId,
@@ -1343,7 +1308,7 @@ local function ar_rejoin(attempts)
             pcall(function()
                 local TeleportService = game:GetService("TeleportService")
                 if jobId and jobId ~= "" then
-                    -- вход именно в тот же серверный инстанс
+
                     TeleportService:TeleportToPlaceInstance(placeId, jobId, LocalPlayer)
                 else
                     TeleportService:Teleport(placeId, LocalPlayer)
@@ -1356,7 +1321,7 @@ local function ar_rejoin(attempts)
 end
 
 task.spawn(function()
-    -- 1) появилось сообщение об ошибке / кике
+
     pcall(function()
         local GuiService = game:GetService("GuiService")
         GuiService.ErrorMessageChanged:Connect(function()
@@ -1364,14 +1329,12 @@ task.spawn(function()
         end)
     end)
 
-    -- 2) LocalPlayer отцепился от Players (кик / disconnect)
     pcall(function()
         LocalPlayer.AncestryChanged:Connect(function(_, parent)
             if parent == nil and AutoRejoin.Enabled then ar_rejoin(10) end
         end)
     end)
 
-    -- 3) вотчдог по Heartbeat: если движок "замер" — нас выкинуло
     local lastBeat = tick()
     RunService.Heartbeat:Connect(function() lastBeat = tick() end)
 
@@ -1517,7 +1480,6 @@ local function makeSectionHeader(parent, text)
     table.insert(ThemeRefs.bg, {el=line, p="BackgroundColor3"})
 end
 
--- строка с информацией (не кликабельная)
 local function makeInfoRow(parent, text)
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(1, -8, 0, 18)
@@ -1599,7 +1561,6 @@ local function makeSlider(parent, name, min, max, getter, setter, isInt, callbac
     bar.BorderSizePixel = 0; bar.Text = ""; bar.AutoButtonColor = false; bar.Parent = row
     addBtn(bar)
     local bc = Instance.new("UICorner"); bc.CornerRadius = UDim.new(1, 0); bc.Parent = bar
-    -- звук на ползунках не играем
 
     local fill = Instance.new("Frame")
     fill.BorderSizePixel = 0; fill.Parent = bar
@@ -1709,7 +1670,7 @@ local function makeWideBtn(parent, name, cb)
     return btn
 end
 
-local tabNames = { "Combat", "Movement" }
+local tabNames = { "Combat", "Movement", "Servers" }
 local tabButtons, tabFrames = {}, {}
 
 local function switchTab(name)
@@ -1755,12 +1716,44 @@ end
 
 local combatTab = tabFrames["Combat"]
 local movementTab = tabFrames["Movement"]
+local serversTab = tabFrames["Servers"]
 
--- whitelist UI ссылки (объявляем заранее, используются в spectate)
 local wlListFrame
 local refreshWhitelistUI
 
--- ===================== COMBAT (Aimbot + ESP + Spectate) =====================
+makeSectionHeader(combatTab, "CONFIG")
+
+local dokooCfgRow = Instance.new("Frame")
+dokooCfgRow.Size = UDim2.new(1, 0, 0, 26); dokooCfgRow.BackgroundTransparency = 1
+dokooCfgRow.Parent = combatTab
+
+local dokooSaveBtn = makeSmallBtn(dokooCfgRow, "Save Config", function()
+    local ok, msg = dokooSaveConfig()
+    if dokooSetCfgStatus then dokooSetCfgStatus(msg, ok) end
+end)
+dokooSaveBtn.Position = UDim2.new(0, 0, 0, 0)
+
+local dokooLoadBtn = makeSmallBtn(dokooCfgRow, "Load Config", function()
+    local ok, msg = dokooLoadConfig()
+    if dokooSetCfgStatus then dokooSetCfgStatus(msg, ok) end
+end)
+dokooLoadBtn.Position = UDim2.new(0.5, 3, 0, 0)
+
+local dokooCfgStatusLbl = Instance.new("TextLabel")
+dokooCfgStatusLbl.Size = UDim2.new(1, 0, 0, 16); dokooCfgStatusLbl.BackgroundTransparency = 1
+dokooCfgStatusLbl.Text = ""
+dokooCfgStatusLbl.TextSize = 10
+dokooCfgStatusLbl.TextColor3 = Theme.Text
+dokooCfgStatusLbl.TextXAlignment = Enum.TextXAlignment.Left
+dokooCfgStatusLbl.Parent = combatTab
+addFont(dokooCfgStatusLbl)
+
+function dokooSetCfgStatus(text, ok)
+    if not dokooCfgStatusLbl or not dokooCfgStatusLbl.Parent then return end
+    dokooCfgStatusLbl.Text = tostring(text or "")
+    dokooCfgStatusLbl.TextColor3 = ok and Color3.fromRGB(120, 230, 140) or Color3.fromRGB(230, 150, 150)
+end
+
 makeSectionHeader(combatTab, "AIMBOT (CAMERA)")
 makeToggle(combatTab, "Aimbot Enabled",
     function() return Config.Aim.Enabled end,
@@ -1772,7 +1765,6 @@ makeSlider(combatTab, "FOV Radius (px)", 10, 500,
     function() return Config.Aim.FOVRadius end,
     function(v) Config.Aim.FOVRadius = v; fovCircle.Radius = v end, true)
 
--- ===================== ESP =====================
 makeSectionHeader(combatTab, "ESP")
 makeToggle(combatTab, "ESP Enabled",
     function() return Config.ESP.Enabled end,
@@ -1900,7 +1892,6 @@ task.spawn(function()
     end
 end)
 
--- ===================== WHITELIST (под SPECTATE) =====================
 makeSectionHeader(combatTab, "WHITELIST (Aimbot ignores these players)")
 
 makeTextBox(combatTab, "Add player (name + Enter)",
@@ -2007,14 +1998,6 @@ end)
 
 refreshWhitelistUI()
 
--- ===================== AUTO REJOIN =====================
-makeSectionHeader(combatTab, "AUTO REJOIN")
-makeToggle(combatTab, "Auto Rejoin on Kick",
-    function() return AutoRejoin.Enabled end,
-    function(v) AutoRejoin.Enabled = v end)
-makeInfoRow(combatTab, "Rejoin: same server (100%)")
-
--- ===================== MOVEMENT =====================
 makeSectionHeader(movementTab, "JUMP")
 makeToggle(movementTab, "Infinite Jump",
     function() return Config.InfiniteJump.Enabled end,
@@ -2049,13 +2032,11 @@ makeSlider(movementTab, "Force Speed", 16, 35,
         end
     end, true)
 
--- 1) AUTO TELEPORT TO DEATH
 makeSectionHeader(movementTab, "AUTO TELEPORT TO DEATH")
 makeToggle(movementTab, "TP to death on respawn",
     function() return AutoTpToDeath.Enabled end,
     function(v) AutoTpToDeath.Enabled = v end)
 
--- 2) UNDERGROUND WALK
 makeSectionHeader(movementTab, "UNDERGROUND WALK")
 
 local uwToggleBtn = Instance.new("TextButton")
@@ -2068,6 +2049,15 @@ uwToggleBtn.Parent = movementTab
 addBtn(uwToggleBtn); addText(uwToggleBtn); addFont(uwToggleBtn)
 local uwBtnCorner = Instance.new("UICorner"); uwBtnCorner.CornerRadius = UDim.new(0, 6); uwBtnCorner.Parent = uwToggleBtn
 hookButton(uwToggleBtn)
+
+makeToggle(movementTab, 'Show "U" Button',
+    function()
+        if uw_isMiniEnabled then return uw_isMiniEnabled() end
+        return true
+    end,
+    function(v)
+        if uw_setMiniEnabled then uw_setMiniEnabled(v) end
+    end)
 
 function refreshUndergroundWalkUI()
     if UndergroundWalk.Active then
@@ -2092,7 +2082,6 @@ makeSlider(movementTab, "Underground Speed", 10, 32,
 
 refreshUndergroundWalkUI()
 
--- 3) MARKERS
 makeSectionHeader(movementTab, "MARKERS")
 
 makeWideBtn(movementTab, "Place Marker Here", function()
@@ -2291,7 +2280,6 @@ makeWideBtn(movementTab, "Clear All Markers", function()
     refreshMarkersList()
 end)
 
--- 4) TELEPORT TO PLAYER (+ PTP / Bang / Stop Perma TP)
 makeSectionHeader(movementTab, "TELEPORT TO PLAYER")
 
 local tpListFrame = Instance.new("Frame")
@@ -2404,7 +2392,6 @@ task.spawn(function()
     end
 end)
 
--- 5) RESET (последним)
 makeSectionHeader(movementTab, "RESET")
 
 local resetBtn = Instance.new("TextButton")
@@ -2438,13 +2425,442 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
     end
 end)
 
--- ===================== UNDERGROUND WALK MINI WINDOW =====================
--- Отдельные функции для включения/выключения мини-окна (кнопка "U"):
---     uw_hideMiniWindow()       -> полностью убрать мини-окно и кнопку "U"
---     uw_showMiniWindow()       -> создать мини-окно и кнопку "U"
---     uw_setMiniEnabled(bool)   -> true/false
---     uw_isMiniEnabled()        -> true/false (текущее состояние)
--- Начальное состояние задаётся переменной UW_MINI_DEFAULT в начале скрипта.
+local ServersState = { List = {}, Loading = false, Status = "Auto refresh: 30s", Rows = {}, LastIds = "", JoinBusy = false, JoinStatus = "" }
+
+local function serversGetRequest()
+    if type(request) == "function" then return request end
+    if type(http_request) == "function" then return http_request end
+    if type(syn) == "table" and type(syn.request) == "function" then return syn.request end
+    if type(fluxus) == "table" and type(fluxus.request) == "function" then return fluxus.request end
+    if type(http) == "table" and type(http.request) == "function" then return http.request end
+    return nil
+end
+
+local function serversHTTP(opts)
+    local req = serversGetRequest()
+    if not req then return nil end
+    local ok, res = pcall(req, opts)
+    if not ok or type(res) ~= "table" then return nil end
+    local code = res.StatusCode or res.status or res.Status
+    local body = res.Body or res.body
+    return body, tonumber(code)
+end
+
+local function serversJSON(body)
+    if type(body) ~= "string" then return nil end
+    local ok, data = pcall(function()
+        return game:GetService("HttpService"):JSONDecode(body)
+    end)
+    if ok then return data end
+    return nil
+end
+
+local function serversTeleport(placeId, jobId)
+    if not jobId or jobId == "" then return false end
+    local ok = pcall(function()
+        game:GetService("TeleportService"):TeleportToPlaceInstance(placeId or game.PlaceId, jobId, LocalPlayer)
+    end)
+    return ok
+end
+
+local function serversJoin(jobId)
+    if not jobId or jobId == "" then return end
+    serversTeleport(game.PlaceId, jobId)
+end
+
+local function serversSetJoinStatus(text)
+    ServersState.JoinStatus = text
+    if serversRefreshJoinStatus then serversRefreshJoinStatus() end
+end
+
+local function serversApiPost(url, tbl)
+    local ok, body = pcall(function()
+        return game:GetService("HttpService"):JSONEncode(tbl)
+    end)
+    if not ok then return nil end
+    local res = serversHTTP({
+        Url = url,
+        Method = "POST",
+        Headers = { ["Content-Type"] = "application/json" },
+        Body = body,
+    })
+    return serversJSON(res)
+end
+
+local function serversResolveUserId(name)
+    name = tostring(name or "")
+    name = name:gsub("^%s+", ""):gsub("%s+$", "")
+    if name == "" then return nil end
+    local asNumber = tonumber(name)
+    if asNumber then return math.floor(asNumber) end
+
+    local data = serversApiPost("https://users.roblox.com/v1/usernames/users", {
+        usernames = { name },
+        excludeBannedUsers = false,
+    })
+    if type(data) == "table" and type(data.data) == "table" and data.data[1] then
+        return data.data[1].id
+    end
+
+    local ok, id = pcall(function() return Players:GetUserIdFromNameAsync(name) end)
+    if ok and type(id) == "number" then return id end
+    return nil
+end
+
+local function serversGetPresence(userId)
+    if not userId then return nil end
+    local data = serversApiPost("https://presence.roblox.com/v1/presence/users", {
+        userIds = { userId },
+    })
+    if type(data) ~= "table" or type(data.userPresences) ~= "table" then return nil end
+    return data.userPresences[1]
+end
+
+function serversJoinUserId(userId, label)
+    if ServersState.JoinBusy then return end
+    ServersState.JoinBusy = true
+    label = label or tostring(userId)
+    serversSetJoinStatus("Searching " .. label .. " ...")
+
+    task.spawn(function()
+        local done = function(msg)
+            ServersState.JoinBusy = false
+            serversSetJoinStatus(msg)
+        end
+
+        local presence = serversGetPresence(userId)
+        if not presence then
+            done("Presence unavailable (executor cookie needed)")
+            return
+        end
+
+        local loc = tostring(presence.userLocationType or "")
+        if loc ~= "Game" then
+            done(label .. " is not in a game (" .. (loc ~= "" and loc or "Offline") .. ")")
+            return
+        end
+
+        local jobId = presence.gameId
+        local placeId = presence.placeId or presence.rootPlaceId
+        if not jobId or jobId == "" then
+            done("Server of " .. label .. " is hidden")
+            return
+        end
+        if jobId == game.JobId then
+            done(label .. " is already in your server")
+            return
+        end
+
+        serversSetJoinStatus("Joining " .. label .. " ...")
+        task.wait(0.25)
+        if serversTeleport(placeId, jobId) then
+            done("Teleporting to " .. label)
+        else
+            done("Teleport failed (server may be full)")
+        end
+    end)
+end
+
+function serversJoinPlayer(name)
+    if ServersState.JoinBusy then return end
+    name = tostring(name or "")
+    name = name:gsub("^%s+", ""):gsub("%s+$", "")
+    if name == "" then
+        serversSetJoinStatus("Enter a player name first")
+        return
+    end
+
+    ServersState.JoinBusy = true
+    serversSetJoinStatus("Searching " .. name .. " ...")
+
+    task.spawn(function()
+        local userId = serversResolveUserId(name)
+        ServersState.JoinBusy = false
+        if not userId then
+            serversSetJoinStatus("Player not found: " .. name)
+            return
+        end
+        serversJoinUserId(userId, name)
+    end)
+end
+
+local function serversFetchPage(cursor)
+    local urls = {}
+    local base = string.format(
+        "https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Desc&limit=100",
+        game.PlaceId)
+    if cursor then
+        base = base .. "&cursor=" .. tostring(cursor)
+    else
+        table.insert(urls, string.format(
+            "https://games.roblox.com/v1/games/%d/servers/0?sortOrder=Desc&limit=100",
+            game.PlaceId))
+        table.insert(urls, string.format(
+            "https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100",
+            game.PlaceId))
+    end
+    table.insert(urls, 1, base)
+
+    for _, url in ipairs(urls) do
+        local body = serversHTTP({ Url = url, Method = "GET" })
+        local data = serversJSON(body)
+        if type(data) == "table" and type(data.data) == "table" then
+            return data
+        end
+    end
+    return nil
+end
+
+function refreshServersList()
+    if ServersState.Loading then
+        if (os.clock() - (ServersState.LoadingAt or 0)) < 25 then
+            return
+        end
+        ServersState.Loading = false
+    end
+    ServersState.Loading = true
+    ServersState.LoadingAt = os.clock()
+
+    task.spawn(function()
+        local okAll = pcall(function()
+        local req = serversGetRequest()
+        if not req then
+            ServersState.Loading = false
+            ServersState.Status = "Error: executor has no request()"
+            if refreshServersUI then refreshServersUI() end
+            return
+        end
+
+        local list, cursor, pages, gotAny = {}, nil, 0, false
+
+        repeat
+            pages = pages + 1
+            local data
+            for attempt = 1, 3 do
+                data = serversFetchPage(cursor)
+                if data then break end
+                task.wait(attempt * 0.6)
+            end
+            if not data then break end
+
+            gotAny = true
+            for _, srv in ipairs(data.data) do
+                if srv.id then
+                    table.insert(list, {
+                        id = srv.id,
+                        playing = srv.playing or 0,
+                        max = srv.maxPlayers or 0,
+                        ping = srv.ping,
+                    })
+                end
+            end
+            cursor = data.nextPageCursor
+        until not cursor or pages >= 3
+
+        ServersState.Loading = false
+
+        local oldCount = #ServersState.List
+
+        if not gotAny then
+            ServersState.Failures = (ServersState.Failures or 0) + 1
+            ServersState.Status = "Load failed · retry #" .. tostring(ServersState.Failures) ..
+                (oldCount > 0 and " · showing old list" or "")
+        elseif #list == 0 and oldCount > 0 and (ServersState.Failures or 0) < 3 then
+            ServersState.Failures = (ServersState.Failures or 0) + 1
+            ServersState.Status = "Empty answer · kept old list · retry #" .. tostring(ServersState.Failures)
+        else
+            table.sort(list, function(a, b) return (a.playing or 0) > (b.playing or 0) end)
+            while #list > 50 do table.remove(list) end
+            ServersState.List = list
+            ServersState.Failures = 0
+            ServersState.Status = (#list > 0)
+                and ("Servers: " .. #list .. "  ·  auto 30s")
+                or "No servers found"
+        end
+
+        if refreshServersUI then refreshServersUI() end
+        end)
+        if not okAll then
+            ServersState.Loading = false
+            ServersState.Failures = (ServersState.Failures or 0) + 1
+            ServersState.Status = "Load error · retry #" .. tostring(ServersState.Failures)
+            if refreshServersUI then refreshServersUI() end
+        end
+    end)
+end
+
+makeSectionHeader(serversTab, "JOIN PLAYER")
+
+local _, serversJoinBox = makeTextBox(serversTab, "Player name / UserId (Enter)",
+    function() return ServersState.JoinName or "" end,
+    function(text) ServersState.JoinName = text end,
+    function(text) serversJoinPlayer(text) end,
+    "nickname or 123456789")
+
+local serversJoinStatusLbl = Instance.new("TextLabel")
+serversJoinStatusLbl.Size = UDim2.new(1, 0, 0, 16); serversJoinStatusLbl.BackgroundTransparency = 1
+serversJoinStatusLbl.Text = ""
+serversJoinStatusLbl.TextSize = 10
+serversJoinStatusLbl.TextColor3 = Theme.Text
+serversJoinStatusLbl.TextXAlignment = Enum.TextXAlignment.Left
+serversJoinStatusLbl.Parent = serversTab
+addFont(serversJoinStatusLbl)
+
+function serversRefreshJoinStatus()
+    if not serversJoinStatusLbl or not serversJoinStatusLbl.Parent then return end
+    local txt = ServersState.JoinStatus
+    if txt == nil or txt == "" then
+        serversJoinStatusLbl.Text = ""
+        serversJoinStatusLbl.TextColor3 = Theme.Text
+    else
+        serversJoinStatusLbl.Text = txt
+        serversJoinStatusLbl.TextColor3 = Theme.Accent
+    end
+end
+
+makeWideBtn(serversTab, "Join Player", function()
+    serversJoinPlayer(serversJoinBox and serversJoinBox.Text or "")
+end)
+
+makeSectionHeader(serversTab, "SERVERS")
+
+local serversStatusLbl = Instance.new("TextLabel")
+serversStatusLbl.Size = UDim2.new(1, 0, 0, 18); serversStatusLbl.BackgroundTransparency = 1
+serversStatusLbl.Text = "Not loaded"
+serversStatusLbl.TextSize = 11
+serversStatusLbl.TextColor3 = Theme.Text
+serversStatusLbl.TextXAlignment = Enum.TextXAlignment.Left
+serversStatusLbl.Parent = serversTab
+addFont(serversStatusLbl)
+
+local serversScroll = Instance.new("ScrollingFrame")
+serversScroll.Size = UDim2.new(1, 0, 0, 300)
+serversScroll.BackgroundTransparency = 1
+serversScroll.BorderSizePixel = 0
+serversScroll.ScrollBarThickness = 4
+serversScroll.ScrollBarImageColor3 = Theme.Accent
+serversScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+serversScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+serversScroll.Parent = serversTab
+local servListLayout = Instance.new("UIListLayout")
+servListLayout.Padding = UDim.new(0, 3); servListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+servListLayout.Parent = serversScroll
+
+
+if tabButtons["Servers"] then
+    tabButtons["Servers"].MouseButton1Click:Connect(function()
+        if #ServersState.List == 0 and not ServersState.Loading then
+            refreshServersList()
+        end
+    end)
+end
+
+makeSectionHeader(serversTab, "AUTO REJOIN ON KICK")
+makeToggle(serversTab, "Auto Rejoin on Kick",
+    function() return AutoRejoin.Enabled end,
+    function(v) AutoRejoin.Enabled = v end)
+
+local function serversRowText(srv, isCurrent)
+    local pingTxt = type(srv.ping) == "number" and string.format("%dms", math.floor(srv.ping)) or "-"
+    return string.format("%d/%d players  ·  %s  ·  %s%s",
+        srv.playing, srv.max, pingTxt, tostring(srv.id):sub(1, 8),
+        isCurrent and "  (you)" or "")
+end
+
+function refreshServersUI()
+    serversStatusLbl.Text = ServersState.Status
+    if ServersState.Loading then
+        serversStatusLbl.TextColor3 = Theme.Accent
+    elseif ServersState.Failures and ServersState.Failures > 0 then
+        serversStatusLbl.TextColor3 = Color3.fromRGB(230, 180, 120)
+    else
+        serversStatusLbl.TextColor3 = Theme.Text
+    end
+
+    local list = ServersState.List
+    local ids = {}
+    for _, srv in ipairs(list) do table.insert(ids, srv.id) end
+    local idsKey = table.concat(ids, ",")
+
+    if idsKey ~= ServersState.LastIds then
+        ServersState.LastIds = idsKey
+        ServersState.Rows = {}
+        for _, child in ipairs(serversScroll:GetChildren()) do
+            if not child:IsA("UIListLayout") then child:Destroy() end
+        end
+
+        if #list == 0 then
+            local e = Instance.new("TextLabel")
+            e.Size = UDim2.new(1, 0, 0, 20); e.BackgroundTransparency = 1
+            if ServersState.Loading then
+                e.Text = "Loading servers..."
+            elseif ServersState.Failures and ServersState.Failures > 0 then
+                e.Text = "Can't load servers, retrying in 30s..."
+            else
+                e.Text = "No servers found"
+            end
+            e.TextSize = 11; e.TextColor3 = Color3.fromRGB(170, 170, 170)
+            e.Parent = serversScroll
+            addFont(e)
+            return
+        end
+
+        for _, srv in ipairs(list) do
+            local row = Instance.new("Frame")
+            row.Size = UDim2.new(1, 0, 0, 22); row.BorderSizePixel = 0
+            row.BackgroundColor3 = Theme.Button
+            row.Parent = serversScroll
+            local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(0, 4); rc.Parent = row
+
+            local lbl = Instance.new("TextLabel")
+            lbl.Size = UDim2.new(1, -80, 1, 0); lbl.Position = UDim2.new(0, 8, 0, 0)
+            lbl.BackgroundTransparency = 1
+            lbl.TextSize = 10
+            lbl.TextXAlignment = Enum.TextXAlignment.Left
+            lbl.TextTruncate = Enum.TextTruncate.AtEnd
+            lbl.Parent = row
+            addFont(lbl)
+
+            local joinBtn = Instance.new("TextButton")
+            joinBtn.Size = UDim2.new(0, 60, 0, 16); joinBtn.Position = UDim2.new(1, -66, 0, 3)
+            joinBtn.BorderSizePixel = 0
+            joinBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+            joinBtn.TextSize = 10
+            joinBtn.Parent = row
+            addFont(joinBtn)
+            local jc = Instance.new("UICorner"); jc.CornerRadius = UDim.new(0, 4); jc.Parent = joinBtn
+            hookButton(joinBtn)
+
+            local targetId = srv.id
+            joinBtn.MouseButton1Click:Connect(function()
+                if targetId ~= game.JobId then serversJoin(targetId) end
+            end)
+
+            ServersState.Rows[srv.id] = { lbl = lbl, btn = joinBtn, srv = srv }
+        end
+    end
+
+    for _, srv in ipairs(list) do
+        local r = ServersState.Rows[srv.id]
+        if r then
+            r.srv = srv
+            local isCurrent = (srv.id == game.JobId)
+            r.lbl.Text = serversRowText(srv, isCurrent)
+            r.lbl.TextColor3 = isCurrent and Color3.fromRGB(120, 230, 140) or Theme.Text
+            r.btn.Text = isCurrent and "HERE" or "Join"
+            r.btn.BackgroundColor3 = isCurrent and Color3.fromRGB(40, 90, 50) or Theme.Accent
+        end
+    end
+end
+
+task.spawn(function()
+    task.wait(0.5)
+    if not ServersState.Loading then refreshServersList() end
+    while true do
+        task.wait(30)
+        if not ServersState.Loading then refreshServersList() end
+    end
+end)
 
 local refreshUndergroundMini
 local miniEnabled = false
@@ -2527,10 +2943,29 @@ local function uw_buildMini()
     refreshUndergroundMini()
 end
 
+local function uw_killMiniIn(parent)
+    if not parent then return end
+    pcall(function()
+        local kids = parent:GetChildren()
+        for _, obj in ipairs(kids) do
+            if obj.Name == "DokooHubUndergroundMini" then
+                pcall(function() obj:Destroy() end)
+            end
+        end
+        local all = parent:GetDescendants()
+        for _, obj in ipairs(all) do
+            if obj.Name == "DokooHubUndergroundMini" or obj.Name == "UndergroundMiniToggle" then
+                pcall(function() obj:Destroy() end)
+            end
+        end
+    end)
+end
+
 local function uw_destroyMini()
     refreshUndergroundMini = nil
-    local g = guiParent:FindFirstChild("DokooHubUndergroundMini")
-    if g then pcall(function() g:Destroy() end) end
+    uw_killMiniIn(guiParent)
+    uw_killMiniIn(LocalPlayer:FindFirstChild("PlayerGui"))
+    pcall(function() uw_killMiniIn(game:GetService("CoreGui")) end)
 end
 
 function uw_setMiniEnabled(state)
@@ -2541,21 +2976,37 @@ function uw_setMiniEnabled(state)
     end
     miniEnabled = state
     if state then uw_buildMini() else uw_destroyMini() end
+    if syncAll then syncAll() end
 end
 
 function uw_isMiniEnabled()
     return miniEnabled
 end
 
--- Полностью убрать мини-окно ВМЕСТЕ с кнопкой "U" (кликнуть/нажать не на что).
 function uw_hideMiniWindow()
     uw_setMiniEnabled(false)
+    uw_destroyMini()
 end
 
--- Вернуть мини-окно и кнопку "U" обратно.
 function uw_showMiniWindow()
     uw_setMiniEnabled(true)
 end
+
+function uw_removeUButton()
+    uw_hideMiniWindow()
+end
+
+function uw_addUButton()
+    uw_showMiniWindow()
+end
+
+pcall(function()
+    local g = getgenv()
+    if type(g) ~= "table" then return end
+    g.DokooRemoveUButton = uw_removeUButton
+    g.DokooShowUButton = uw_showMiniWindow
+    g.uw_removeUButton = uw_removeUButton
+end)
 
 uw_setMiniEnabled(UW_MINI_DEFAULT)
 
@@ -2565,7 +3016,6 @@ refreshUndergroundWalkUI = function()
     if refreshUndergroundMini then refreshUndergroundMini() end
 end
 
--- ===================== MENU =====================
 local menuOpen = true
 local function setMenuOpen(state) menuOpen = state; main.Visible = state end
 
@@ -2578,5 +3028,209 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if input.KeyCode == Enum.KeyCode.F1 then setMenuOpen(not menuOpen) end
 end)
 
-print("[DokooHub by Dokoo2] Loaded. F1 to toggle menu.")
+DokooConfigFile = "DokooHub_Config.json"
 
+function dokooColTo(c)
+    if typeof(c) ~= "Color3" then return nil end
+    return { r = c.R, g = c.G, b = c.B }
+end
+
+function dokooColFrom(t, def)
+    if type(t) ~= "table" then return def end
+    local r = tonumber(t.r); local g = tonumber(t.g); local b = tonumber(t.b)
+    if not r or not g or not b then return def end
+    return Color3.new(math.clamp(r, 0, 1), math.clamp(g, 0, 1), math.clamp(b, 0, 1))
+end
+
+function dokooNum(v, def)
+    if type(v) == "number" and v == v then return v end
+    return def
+end
+
+function dokooBool(v, def)
+    if type(v) == "boolean" then return v end
+    return def
+end
+
+function dokooStr(v, def)
+    if type(v) == "string" and v ~= "" then return v end
+    return def
+end
+
+function dokooBuildConfigTable()
+    local wl = {}
+    for name, v in pairs(Config.Aim.Whitelist or {}) do
+        if v and type(name) == "string" then table.insert(wl, name) end
+    end
+    table.sort(wl)
+
+    return {
+        Version = 1,
+        Date = os.date("%Y-%m-%d %H:%M:%S"),
+        Place = game.PlaceId,
+        Aim = {
+            Enabled = Config.Aim.Enabled,
+            FOVRadius = Config.Aim.FOVRadius,
+            Smoothness = Config.Aim.Smoothness,
+            MinDot = Config.Aim.MinDot,
+            MaxMovePerFrame = Config.Aim.MaxMovePerFrame,
+        },
+        ESP = {
+            Enabled = Config.ESP.Enabled,
+            TextSize = Config.ESP.TextSize,
+            HighlightColor = dokooColTo(Config.ESP.HighlightColor),
+            OutlineColor = dokooColTo(Config.ESP.OutlineColor),
+            TextColor = dokooColTo(Config.ESP.TextColor),
+            WhitelistEnabled = Config.ESP.WhitelistHighlight.Enabled,
+            WhitelistFill = dokooColTo(Config.ESP.WhitelistHighlight.FillColor),
+            WhitelistOutline = dokooColTo(Config.ESP.WhitelistHighlight.OutlineColor),
+        },
+        Movement = {
+            InfiniteJump = Config.InfiniteJump.Enabled,
+            ForceSpeed = Config.ForceSpeed.Enabled,
+            Speed = Config.ForceSpeed.Speed,
+            SprintForce = Config.ForceSpeed.SprintForce,
+            JumpPower = JumpPower.Enabled,
+            JumpPowerValue = JumpPower.Value,
+            UndergroundSpeed = UndergroundWalk.MoveSpeed,
+            AutoTpToDeath = AutoTpToDeath.Enabled,
+        },
+        Cursor = {
+            Enabled = Config.Cursor.Enabled,
+            ImageId = Config.Cursor.ImageId,
+            Size = Config.Cursor.Size,
+            HideDefault = Config.Cursor.HideDefault,
+        },
+        Servers = {
+            AutoRejoin = AutoRejoin.Enabled,
+        },
+        Font = Config.Font,
+        Whitelist = wl,
+    }
+end
+
+function dokooSaveConfig()
+    if type(writefile) ~= "function" then
+        return false, "Executor has no writefile()"
+    end
+    local ok, json = pcall(function()
+        return game:GetService("HttpService"):JSONEncode(dokooBuildConfigTable())
+    end)
+    if not ok or type(json) ~= "string" then
+        return false, "Encode failed"
+    end
+    local ok2 = pcall(writefile, DokooConfigFile, json)
+    if not ok2 then
+        return false, "Write failed"
+    end
+    return true, "Saved: " .. DokooConfigFile
+end
+
+function dokooLoadConfig()
+    if type(readfile) ~= "function" or type(isfile) ~= "function" then
+        return false, "Executor has no readfile()/isfile()"
+    end
+    local exists = false
+    pcall(function() exists = isfile(DokooConfigFile) end)
+    if not exists then
+        return false, "No saved config"
+    end
+    local ok, txt = pcall(readfile, DokooConfigFile)
+    if not ok or type(txt) ~= "string" or txt == "" then
+        return false, "Read failed"
+    end
+    local ok2, data = pcall(function()
+        return game:GetService("HttpService"):JSONDecode(txt)
+    end)
+    if not ok2 or type(data) ~= "table" then
+        return false, "Broken config file"
+    end
+
+    local aim = data.Aim
+    if type(aim) == "table" then
+        Config.Aim.Enabled = dokooBool(aim.Enabled, Config.Aim.Enabled)
+        Config.Aim.FOVRadius = math.clamp(dokooNum(aim.FOVRadius, Config.Aim.FOVRadius), 20, 600)
+        Config.Aim.Smoothness = math.clamp(dokooNum(aim.Smoothness, Config.Aim.Smoothness), 0, 1)
+        Config.Aim.MinDot = math.clamp(dokooNum(aim.MinDot, Config.Aim.MinDot), 0, 1)
+        Config.Aim.MaxMovePerFrame = math.clamp(dokooNum(aim.MaxMovePerFrame, Config.Aim.MaxMovePerFrame), 1, 500)
+    end
+
+    local esp = data.ESP
+    if type(esp) == "table" then
+        Config.ESP.Enabled = dokooBool(esp.Enabled, Config.ESP.Enabled)
+        Config.ESP.TextSize = math.clamp(dokooNum(esp.TextSize, Config.ESP.TextSize), 8, 30)
+        Config.ESP.HighlightColor = dokooColFrom(esp.HighlightColor, Config.ESP.HighlightColor)
+        Config.ESP.OutlineColor = dokooColFrom(esp.OutlineColor, Config.ESP.OutlineColor)
+        Config.ESP.TextColor = dokooColFrom(esp.TextColor, Config.ESP.TextColor)
+        Config.ESP.WhitelistHighlight.Enabled = dokooBool(esp.WhitelistEnabled, Config.ESP.WhitelistHighlight.Enabled)
+        Config.ESP.WhitelistHighlight.FillColor = dokooColFrom(esp.WhitelistFill, Config.ESP.WhitelistHighlight.FillColor)
+        Config.ESP.WhitelistHighlight.OutlineColor = dokooColFrom(esp.WhitelistOutline, Config.ESP.WhitelistHighlight.OutlineColor)
+    end
+
+    local mv = data.Movement
+    if type(mv) == "table" then
+        Config.InfiniteJump.Enabled = dokooBool(mv.InfiniteJump, Config.InfiniteJump.Enabled)
+        Config.ForceSpeed.Enabled = dokooBool(mv.ForceSpeed, Config.ForceSpeed.Enabled)
+        Config.ForceSpeed.Speed = math.clamp(dokooNum(mv.Speed, Config.ForceSpeed.Speed), 16, 35)
+        Config.ForceSpeed.SprintForce = dokooBool(mv.SprintForce, Config.ForceSpeed.SprintForce)
+        JumpPower.Value = math.clamp(dokooNum(mv.JumpPowerValue, JumpPower.Value), 30, 60)
+        UndergroundWalk.MoveSpeed = math.clamp(dokooNum(mv.UndergroundSpeed, UndergroundWalk.MoveSpeed), 10, 32)
+        if type(AutoTpToDeath) == "table" then
+            AutoTpToDeath.Enabled = dokooBool(mv.AutoTpToDeath, AutoTpToDeath.Enabled)
+        end
+        JumpPower.Enabled = dokooBool(mv.JumpPower, JumpPower.Enabled)
+        if setJumpPowerEnabled then setJumpPowerEnabled(JumpPower.Enabled) end
+        if setForceSpeedEnabled then setForceSpeedEnabled(Config.ForceSpeed.Enabled) end
+    end
+
+    local cur = data.Cursor
+    if type(cur) == "table" then
+        Config.Cursor.Enabled = dokooBool(cur.Enabled, Config.Cursor.Enabled)
+        Config.Cursor.ImageId = dokooStr(cur.ImageId, Config.Cursor.ImageId)
+        Config.Cursor.Size = math.clamp(dokooNum(cur.Size, Config.Cursor.Size), 16, 128)
+        Config.Cursor.HideDefault = dokooBool(cur.HideDefault, Config.Cursor.HideDefault)
+        if applyCursorImage and Config.Cursor.ImageId ~= "" then
+            pcall(function() applyCursorImage(Config.Cursor.ImageId) end)
+        end
+    end
+
+    local srv = data.Servers
+    if type(srv) == "table" then
+        AutoRejoin.Enabled = dokooBool(srv.AutoRejoin, AutoRejoin.Enabled)
+    end
+
+    Config.Font = dokooStr(data.Font, Config.Font)
+
+    if type(data.Whitelist) == "table" then
+        Config.Aim.Whitelist = {}
+        for _, name in ipairs(data.Whitelist) do
+            if type(name) == "string" and name ~= "" then
+                Config.Aim.Whitelist[name] = true
+            end
+        end
+    end
+
+    if applyFont then pcall(applyFont) end
+    if syncAll then syncAll() end
+    if refreshWhitelistUI then pcall(refreshWhitelistUI) end
+    if refreshUndergroundWalkUI then pcall(refreshUndergroundWalkUI) end
+    if refreshUndergroundMini then pcall(refreshUndergroundMini) end
+
+    return true, "Loaded from " .. DokooConfigFile
+end
+
+function dokooResetConfigFile()
+    if type(delfile) == "function" then
+        pcall(delfile, DokooConfigFile)
+        return true, "Config file deleted"
+    end
+    return false, "Executor has no delfile()"
+end
+
+pcall(function()
+    local g = getgenv()
+    if type(g) ~= "table" then return end
+    g.DokooSaveConfig = dokooSaveConfig
+    g.DokooLoadConfig = dokooLoadConfig
+    g.DokooResetConfig = dokooResetConfigFile
+end)
