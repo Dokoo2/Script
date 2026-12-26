@@ -181,105 +181,6 @@ local function _repositionNotifs()
     end
 end
 
-local function showNotification(title, body, duration, playSound)
-    if playSound == nil then playSound = true end
-
-    local notifGui = Instance.new("ScreenGui")
-    notifGui.Name = "DokooHubNotif"
-    notifGui.ResetOnSpawn = false
-    notifGui.IgnoreGuiInset = true
-    notifGui.DisplayOrder = 9998
-    notifGui.Parent = guiParent
-
-    if playSound then
-        local sound = Instance.new("Sound")
-        sound.SoundId = "rbxassetid://4590662766"
-        sound.Volume = 0.5
-        sound.Parent = SoundService
-        pcall(function() sound:Play() end)
-        task.delay(6, function() pcall(function() sound:Destroy() end) end)
-    end
-
-    local card = Instance.new("Frame")
-    card.Size = UDim2.new(0, 350, 0, 100)
-    card.Position = UDim2.new(1, 20, 0, 24)
-    card.BackgroundColor3 = Color3.fromRGB(250, 252, 255)
-    card.BorderSizePixel = 0
-    card.Parent = notifGui
-    local ncc = Instance.new("UICorner"); ncc.CornerRadius = UDim.new(0, 6); ncc.Parent = card
-    local ncs = Instance.new("UIStroke"); ncs.Color = Color3.fromRGB(150, 200, 255); ncs.Thickness = 1; ncs.Parent = card
-
-    local iconBg = Instance.new("Frame")
-    iconBg.Size = UDim2.new(0, 32, 0, 32); iconBg.Position = UDim2.new(0, 12, 0, 12)
-    iconBg.BackgroundColor3 = Color3.fromRGB(120, 190, 255)
-    iconBg.BorderSizePixel = 0; iconBg.Parent = card
-    local ibc = Instance.new("UICorner"); ibc.CornerRadius = UDim.new(1, 0); ibc.Parent = iconBg
-    local iconLbl = Instance.new("TextLabel")
-    iconLbl.Size = UDim2.new(1, 0, 1, 0); iconLbl.BackgroundTransparency = 1
-    iconLbl.Text = "❄"; iconLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-    iconLbl.Font = Enum.Font.GothamBold; iconLbl.TextSize = 18
-    iconLbl.Parent = iconBg
-
-    local titleLbl = Instance.new("TextLabel")
-    titleLbl.Size = UDim2.new(1, -70, 0, 22); titleLbl.Position = UDim2.new(0, 52, 0, 8)
-    titleLbl.BackgroundTransparency = 1
-    titleLbl.Text = title
-    titleLbl.TextColor3 = Color3.fromRGB(20, 50, 90)
-    titleLbl.Font = Enum.Font.GothamBold; titleLbl.TextSize = 15
-    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-    titleLbl.Parent = card
-
-    local bodyLbl = Instance.new("TextLabel")
-    bodyLbl.Size = UDim2.new(1, -70, 0, 40); bodyLbl.Position = UDim2.new(0, 52, 0, 28)
-    bodyLbl.BackgroundTransparency = 1
-    bodyLbl.Text = body
-    bodyLbl.TextColor3 = Color3.fromRGB(70, 110, 160)
-    bodyLbl.Font = Enum.Font.Gotham; bodyLbl.TextSize = 13
-    bodyLbl.TextWrapped = true
-    bodyLbl.TextXAlignment = Enum.TextXAlignment.Left
-    bodyLbl.TextYAlignment = Enum.TextYAlignment.Top
-    bodyLbl.Parent = card
-
-    local closeBtn = Instance.new("TextButton")
-    closeBtn.Size = UDim2.new(0, 24, 0, 24); closeBtn.Position = UDim2.new(1, -32, 0, 8)
-    closeBtn.BackgroundTransparency = 1
-    closeBtn.Text = "✕"; closeBtn.TextColor3 = Color3.fromRGB(120, 150, 190)
-    closeBtn.TextSize = 14; closeBtn.Font = Enum.Font.GothamBold
-    closeBtn.AutoButtonColor = false; closeBtn.Parent = card
-
-    local entry = {card = card, gui = notifGui}
-    table.insert(_activeNotifs, entry)
-
-    local targetY = 24 + (#_activeNotifs - 1) * 110
-    TweenService:Create(card,
-        TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-        { Position = UDim2.new(1, -370, 0, targetY) }):Play()
-
-    local dismissed = false
-    local function dismiss()
-        if dismissed then return end
-        dismissed = true
-        for i, n in ipairs(_activeNotifs) do
-            if n == entry then table.remove(_activeNotifs, i); break end
-        end
-        local outTween = TweenService:Create(card,
-            TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-            { Position = UDim2.new(1, 20, 0, card.Position.Y.Offset) })
-        outTween:Play()
-        outTween.Completed:Connect(function()
-            pcall(function() notifGui:Destroy() end)
-            _repositionNotifs()
-        end)
-    end
-
-    closeBtn.MouseEnter:Connect(function() closeBtn.TextColor3 = Color3.fromRGB(20, 50, 90) end)
-    closeBtn.MouseLeave:Connect(function() closeBtn.TextColor3 = Color3.fromRGB(120, 150, 190) end)
-    closeBtn.MouseButton1Click:Connect(dismiss)
-
-    task.delay(duration, function()
-        if notifGui and notifGui.Parent then dismiss() end
-    end)
-end
 
 local UserCfg = _G.DokooHubConfig or {}
 
@@ -404,9 +305,6 @@ end
 
 createCursorGui()
 
-local function setDefaultCursorVisible(visible)
-    pcall(function() UserInputService.MouseIconEnabled = visible end)
-end
 
 local function applyCursorImage(id)
     if not id or id == "" then
@@ -1296,42 +1194,120 @@ local AutoRejoin = {
     JobId = game.JobId,
     PlaceId = game.PlaceId,
     Busy = false,
+    Success = false,
+    Attempts = 0,
+    MaxAttempts = 6,
+    LastTry = 0,
 }
 
-local function ar_rejoin(attempts)
-    if not AutoRejoin.Enabled or AutoRejoin.Busy then return end
-    AutoRejoin.Busy = true
-    local jobId = AutoRejoin.JobId
-    local placeId = AutoRejoin.PlaceId
-    task.spawn(function()
-        for _ = 1, (attempts or 6) do
-            pcall(function()
-                local TeleportService = game:GetService("TeleportService")
-                if jobId and jobId ~= "" then
+local arToken = 0
 
-                    TeleportService:TeleportToPlaceInstance(placeId, jobId, LocalPlayer)
-                else
-                    TeleportService:Teleport(placeId, LocalPlayer)
-                end
-            end)
-            task.wait(1.5)
+function ar_reset()
+    AutoRejoin.Busy = false
+    AutoRejoin.Success = false
+    AutoRejoin.Attempts = 0
+    AutoRejoin.LastTry = 0
+    arToken = arToken + 1
+end
+
+function ar_setEnabled(state)
+    AutoRejoin.Enabled = state and true or false
+    if AutoRejoin.Enabled then
+        AutoRejoin.JobId = game.JobId
+        AutoRejoin.PlaceId = game.PlaceId
+        ar_reset()
+    else
+        ar_reset()
+    end
+end
+
+function ar_joinNow(force)
+    if not AutoRejoin.Enabled then return end
+    if AutoRejoin.Success then return end
+    if AutoRejoin.Attempts >= AutoRejoin.MaxAttempts then return end
+    if AutoRejoin.Busy and not force then return end
+
+    local now = os.clock()
+    if not force and (now - (AutoRejoin.LastTry or 0)) < 2 then return end
+
+    AutoRejoin.LastTry = now
+    AutoRejoin.Attempts = AutoRejoin.Attempts + 1
+    AutoRejoin.Busy = true
+    arToken = arToken + 1
+    local myToken = arToken
+
+    task.spawn(function()
+        local ok = pcall(function()
+            local TeleportService = game:GetService("TeleportService")
+            if AutoRejoin.JobId and AutoRejoin.JobId ~= "" then
+                TeleportService:TeleportToPlaceInstance(AutoRejoin.PlaceId, AutoRejoin.JobId, LocalPlayer)
+            else
+                TeleportService:Teleport(AutoRejoin.PlaceId, LocalPlayer)
+            end
+        end)
+
+        if not ok then
+            AutoRejoin.Busy = false
+            if AutoRejoin.Attempts < AutoRejoin.MaxAttempts then
+                task.delay(math.min(2 * AutoRejoin.Attempts, 10), function()
+                    if AutoRejoin.Enabled and not AutoRejoin.Success then ar_joinNow(true) end
+                end)
+            end
+            return
         end
-        AutoRejoin.Busy = false
+
+        task.wait(3)
+        if myToken ~= arToken then return end
+        if AutoRejoin.Enabled and AutoRejoin.Busy then
+            AutoRejoin.Success = true
+        end
     end)
 end
 
+function ar_onKick()
+    if not AutoRejoin.Enabled then return end
+    if AutoRejoin.Success and (os.clock() - (AutoRejoin.LastTry or 0)) > 20 then
+        ar_reset()
+    end
+    ar_joinNow(true)
+end
+
 task.spawn(function()
+    pcall(function()
+        local TeleportService = game:GetService("TeleportService")
+        TeleportService.TeleportInitFailed:Connect(function(player, result, message)
+            if player ~= LocalPlayer then return end
+            if not AutoRejoin.Enabled then return end
+            if AutoRejoin.Success then return end
+
+            AutoRejoin.Busy = false
+            local resultName = tostring(result)
+
+            if resultName == "GameFull" or resultName == "GameNotFound"
+                or resultName == "GamePrivate" or resultName == "Unauthorized" then
+                pcall(function()
+                    game:GetService("TeleportService"):Teleport(AutoRejoin.PlaceId, LocalPlayer)
+                end)
+                AutoRejoin.Success = true
+                return
+            end
+
+            if AutoRejoin.Attempts >= AutoRejoin.MaxAttempts then return end
+            task.delay(math.min(2 * math.max(AutoRejoin.Attempts, 1), 10), function()
+                if AutoRejoin.Enabled and not AutoRejoin.Success then ar_joinNow(true) end
+            end)
+        end)
+    end)
 
     pcall(function()
-        local GuiService = game:GetService("GuiService")
-        GuiService.ErrorMessageChanged:Connect(function()
-            if AutoRejoin.Enabled then ar_rejoin(10) end
+        game:GetService("GuiService").ErrorMessageChanged:Connect(function()
+            ar_onKick()
         end)
     end)
 
     pcall(function()
         LocalPlayer.AncestryChanged:Connect(function(_, parent)
-            if parent == nil and AutoRejoin.Enabled then ar_rejoin(10) end
+            if parent == nil then ar_onKick() end
         end)
     end)
 
@@ -1343,10 +1319,10 @@ task.spawn(function()
         if AutoRejoin.Enabled then
             local plr = Players.LocalPlayer
             if not plr or not plr.Parent then
-                ar_rejoin(10)
+                ar_onKick()
             elseif tick() - lastBeat > 8 then
-                ar_rejoin(10)
                 lastBeat = tick()
+                ar_onKick()
             end
         else
             lastBeat = tick()
@@ -2473,18 +2449,61 @@ local function serversSetJoinStatus(text)
     if serversRefreshJoinStatus then serversRefreshJoinStatus() end
 end
 
+function serversGetCookie()
+    local getters = { "getcookie", "getauthcookie", "getCookie" }
+    for _, name in ipairs(getters) do
+        local fn = rawget(_G, name)
+        if type(fn) ~= "function" then
+            local ok, env = pcall(getfenv)
+            if ok and type(env) == "table" then fn = rawget(env, name) end
+        end
+        if type(fn) == "function" then
+            local ok, c = pcall(fn)
+            if ok and type(c) == "string" and c ~= "" then return c end
+        end
+    end
+    local okG, g = pcall(getgenv)
+    if okG and type(g) == "table" then
+        for _, name in ipairs(getters) do
+            if type(g[name]) == "function" then
+                local ok, c = pcall(g[name])
+                if ok and type(c) == "string" and c ~= "" then return c end
+            end
+        end
+        if type(g.RobloxCookie) == "string" and g.RobloxCookie ~= "" then return g.RobloxCookie end
+        if type(g.ROBLOSECURITY) == "string" and g.ROBLOSECURITY ~= "" then return g.ROBLOSECURITY end
+    end
+    return nil
+end
+
 local function serversApiPost(url, tbl)
     local ok, body = pcall(function()
         return game:GetService("HttpService"):JSONEncode(tbl)
     end)
     if not ok then return nil end
+
+    local cookie = serversGetCookie()
+    local headers = { ["Content-Type"] = "application/json" }
+    if cookie then headers["Cookie"] = ".ROBLOSECURITY=" .. cookie end
+
     local res = serversHTTP({
         Url = url,
         Method = "POST",
-        Headers = { ["Content-Type"] = "application/json" },
+        Headers = headers,
         Body = body,
     })
-    return serversJSON(res)
+    local data = serversJSON(res)
+
+    if data == nil and cookie then
+        local res2 = serversHTTP({
+            Url = url,
+            Method = "POST",
+            Headers = { ["Content-Type"] = "application/json" },
+            Body = body,
+        })
+        data = serversJSON(res2)
+    end
+    return data
 end
 
 local function serversResolveUserId(name)
@@ -2516,6 +2535,16 @@ local function serversGetPresence(userId)
     return data.userPresences[1]
 end
 
+local function serversGetInstanceViaTeleport(userId)
+    local ok, placeId, jobId = pcall(function()
+        return game:GetService("TeleportService"):GetPlayerPlaceInstanceAsync(userId)
+    end)
+    if ok and type(jobId) == "string" and jobId ~= "" then
+        return { gameId = jobId, placeId = placeId, userLocationType = "Game" }
+    end
+    return nil
+end
+
 function serversJoinUserId(userId, label)
     if ServersState.JoinBusy then return end
     ServersState.JoinBusy = true
@@ -2530,7 +2559,14 @@ function serversJoinUserId(userId, label)
 
         local presence = serversGetPresence(userId)
         if not presence then
-            done("Presence unavailable (executor cookie needed)")
+            presence = serversGetInstanceViaTeleport(userId)
+        end
+        if not presence then
+            if not serversGetCookie() then
+                done("No cookie: set getgenv().RobloxCookie or use a player in this server")
+            else
+                done("Presence unavailable: player hidden / offline")
+            end
             return
         end
 
@@ -2669,7 +2705,7 @@ function refreshServersList()
             ServersState.Failures = (ServersState.Failures or 0) + 1
             ServersState.Status = "Empty answer · kept old list · retry #" .. tostring(ServersState.Failures)
         else
-            table.sort(list, function(a, b) return (a.playing or 0) > (b.playing or 0) end)
+            table.sort(list, function(a, b) return tostring(a.id) < tostring(b.id) end)
             while #list > 50 do table.remove(list) end
             ServersState.List = list
             ServersState.Failures = 0
@@ -2758,7 +2794,7 @@ end
 makeSectionHeader(serversTab, "AUTO REJOIN ON KICK")
 makeToggle(serversTab, "Auto Rejoin on Kick",
     function() return AutoRejoin.Enabled end,
-    function(v) AutoRejoin.Enabled = v end)
+    function(v) ar_setEnabled(v) end)
 
 local function serversRowText(srv, isCurrent)
     local pingTxt = type(srv.ping) == "number" and string.format("%dms", math.floor(srv.ping)) or "-"
@@ -3197,6 +3233,7 @@ function dokooLoadConfig()
     local srv = data.Servers
     if type(srv) == "table" then
         AutoRejoin.Enabled = dokooBool(srv.AutoRejoin, AutoRejoin.Enabled)
+        if ar_setEnabled then pcall(ar_setEnabled, AutoRejoin.Enabled) end
     end
 
     Config.Font = dokooStr(data.Font, Config.Font)
